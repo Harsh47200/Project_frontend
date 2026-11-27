@@ -142,7 +142,7 @@ const JCBRentSection = () => {
       setCurrentImageIndex((prev) => (prev + 1) % jcbImages.length);
     }, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [jcbImages.length]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });

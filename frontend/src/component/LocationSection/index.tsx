@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { MapPin, Clock, Navigation, Layers } from "lucide-react";
+import { Image } from "@chakra-ui/react";
 import styles from "./LocationSection.module.scss";
 
 const LocationSection = () => {
@@ -129,7 +130,7 @@ const LocationSection = () => {
           </p>
           <div className={styles.location__map_interactive_box}>
             <div className={styles.location__map_interactive_image}>
-              <img
+              <Image
                 src="/images/workshop-location.jpg"
                 alt="Mamta Engineering Works Workshop"
               />
