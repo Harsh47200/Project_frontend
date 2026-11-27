@@ -7,12 +7,24 @@
   animation: fade-in 0.8s ease-out;
 
   &__container {
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
     padding: 0.75rem 1rem;
 
+    @media (max-width: 359px) {
+      padding: 0.6rem 0.75rem;
+    }
+
     @media (min-width: 640px) {
+      padding: 0.9rem 1.5rem;
+    }
+
+    @media (min-width: 1024px) {
       padding: 1rem 2rem;
+    }
+
+    @media (min-width: 1280px) {
+      padding: 1rem 2.5rem;
     }
   }
 
@@ -20,6 +32,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
   }
 
   /* Logo */
@@ -27,11 +40,17 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    min-width: 0;
+
+    @media (max-width: 359px) {
+      gap: 0.5rem;
+    }
   }
 
   &__logo {
-    width: 3rem;
-    height: 3rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
     background: radial-gradient(circle, #facc15, #d97706);
     border-radius: 50%;
     display: flex;
@@ -42,6 +61,21 @@
     overflow: hidden;
     transition: all 0.3s;
 
+    @media (max-width: 359px) {
+      width: 2.15rem;
+      height: 2.15rem;
+    }
+
+    @media (min-width: 640px) {
+      width: 3rem;
+      height: 3rem;
+    }
+
+    @media (min-width: 1280px) {
+      width: 3.25rem;
+      height: 3.25rem;
+    }
+
     &:hover {
       transform: scale(1.1) rotate(10deg);
       box-shadow: 0 0 30px rgba(250, 204, 21, 0.7);
@@ -50,18 +84,44 @@
 
   &__logo_icon {
     color: #111827;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 1.4rem;
+    height: 1.4rem;
     animation: bounce-in 1s ease-out;
+
+    @media (max-width: 359px) {
+      width: 1.15rem;
+      height: 1.15rem;
+    }
+
+    @media (min-width: 640px) {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
   }
 
   &__text {
     color: #f9fafb;
+    min-width: 0;
 
     h1 {
-      font-size: 1.25rem;
+      font-size: 1.05rem;
       font-weight: 800;
-      letter-spacing: 1px;
+      letter-spacing: 0.5px;
+      line-height: 1.2;
+
+      @media (max-width: 359px) {
+        font-size: 0.9rem;
+        letter-spacing: 0.25px;
+      }
+
+      @media (min-width: 640px) {
+        font-size: 1.25rem;
+        letter-spacing: 1px;
+      }
+
+      @media (min-width: 1280px) {
+        font-size: 1.35rem;
+      }
 
       span {
         color: #facc15;
@@ -71,10 +131,20 @@
   }
 
   &__subtitle {
-    font-size: 0.85rem;
+    font-size: 0.75rem;
     color: #d1d5db;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
     animation: shimmer 2s infinite linear;
+
+    @media (max-width: 359px) {
+      font-size: 0.65rem;
+      letter-spacing: 0.15px;
+    }
+
+    @media (min-width: 640px) {
+      font-size: 0.85rem;
+      letter-spacing: 0.5px;
+    }
   }
 
   /* Desktop Nav */
@@ -118,16 +188,15 @@
   /* Mobile */
   &__mobile_btn {
     display: block;
-
-    @media (min-width: 1024px) {
-      display: none;
-    }
-
     background: transparent;
     border: none;
     padding: 0.5rem;
     color: #facc15;
     transition: transform 0.3s;
+
+    @media (min-width: 1024px) {
+      display: none;
+    }
 
     &:hover {
       transform: scale(1.2) rotate(15deg);

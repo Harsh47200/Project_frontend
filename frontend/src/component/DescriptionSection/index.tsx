@@ -9,25 +9,25 @@ const DescriptionSection = () => {
     {
       title: "JCB Specialists",
       desc: "Certified technicians for all JCB models and components.",
-      img: "https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=600&h=400&fit=crop&auto=format",
+      img: "/images/jcb-specialists.jpg",
       color: "yellow",
     },
     {
       title: "Hitachi Experts",
       desc: "Authorized service center with genuine parts availability.",
-      img: "/images/Hitachi.jpg",
+      img: "/images/hitachi-experts.jpg",
       color: "orange",
     },
     {
       title: "Hydraulic Systems",
       desc: "Precision pump repair and seal replacement services.",
-      img: "/images/product.webp",
+      img: "/images/hydraulic-systems.jpg",
       color: "green",
     },
     {
       title: "Professional Welding",
       desc: "Expert hardbasing and structural welding solutions.",
-      img: "https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=600&h=400&fit=crop&auto=format",
+      img: "/images/professional-welding.jpg",
       color: "red",
     },
   ];
@@ -112,7 +112,7 @@ const DescriptionSection = () => {
               {/* Image */}
               <div className={scss.description__service_image}>
                 <Image
-                  src="https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=600&h=400&fit=crop&auto=format"
+                  src="/images/mobile-service-unit.jpg"
                   alt="Mobile Service Unit"
                 />
                 <div className={scss.description__service_overlay}></div>

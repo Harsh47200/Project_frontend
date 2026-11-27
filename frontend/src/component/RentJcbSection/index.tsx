@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Star, Calendar, IndianRupee, ChevronLeft, ChevronRight } from "lucide-react";
+import React, { useState, useEffect, useRef } from "react";
+import { Star, Calendar, IndianRupee, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import Swal from "sweetalert2";
 import scss from "./RentJcbSection.module.scss";
 import { Image } from "@chakra-ui/react";
@@ -21,10 +21,87 @@ interface RentOption {
   rate: number;
 }
 
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface CustomSelectProps {
+  value: string;
+  options: SelectOption[];
+  placeholder?: string;
+  onChange: (value: string) => void;
+}
+
+const CustomSelect: React.FC<CustomSelectProps> = ({
+  value,
+  options,
+  placeholder = "Select an option",
+  onChange,
+}) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  const selectedOption = options.find((opt) => opt.value === value);
+
+  return (
+    <div ref={containerRef} className={scss["jcb-rent-section__custom-select"]}>
+      <button
+        type="button"
+        className={`${scss["jcb-rent-section__select-trigger"]} ${open ? scss.open : ""}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className={!selectedOption ? scss["jcb-rent-section__select-placeholder"] : ""}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        <ChevronDown size={18} className={scss["jcb-rent-section__select-chevron"]} />
+      </button>
+      {open && (
+        <ul role="listbox" className={scss["jcb-rent-section__select-menu"]}>
+          {options.map((opt) => (
+            <li
+              key={opt.value}
+              role="option"
+              aria-selected={opt.value === value}
+              className={`${scss["jcb-rent-section__select-option"]} ${
+                opt.value === value ? scss.selected : ""
+              }`}
+              onClick={() => {
+                onChange(opt.value);
+                setOpen(false);
+              }}
+            >
+              {opt.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 const JCBRentSection = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const API_URL = "http://51.20.181.42:8080";
 
   const [formData, setFormData] = useState<FormData>({
     name: "",
@@ -38,9 +115,11 @@ const JCBRentSection = () => {
   });
 
   const jcbImages = [
-    "https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=1600&h=900&fit=crop",
-    "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=1600&h=900&fit=crop",
-    "https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=1600&h=900&fit=crop",
+    "/images/jcb-rent-1.jpg",
+    "/images/jcb-rent-2.jpg",
+    "/images/jcb-rent-3.jpg",
+    "/images/jcb-rent-4.jpg",
+    "/images/jcb-rent-5.jpg",
   ];
 
   const rentTimeOptions: RentOption[] = [
@@ -99,12 +178,7 @@ const JCBRentSection = () => {
 
     try {
       const payload = { ...formData, rate: calculateRate() };
-      // const response = await fetch("http://localhost:8080/api/contact/rent-request", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(payload),
-      // });
-      const response = await fetch(`${API_URL}/api/contact/rent-request`, {
+      const response = await fetch("http://localhost:8080/api/contact/rent-request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -194,17 +268,24 @@ const JCBRentSection = () => {
                 </div>
                 <div className={scss["jcb-rent-section__form-group"]}>
                   <label>Equipment Type *</label>
-                  <select name="equipmentType" value={formData.equipmentType} onChange={handleInputChange}>
-                    <option value="JCB">JCB Equipment</option>
-                    <option value="Breaker">Breaker Equipment</option>
-                  </select>
+                  <CustomSelect
+                    value={formData.equipmentType}
+                    placeholder="Select Equipment Type"
+                    options={[
+                      { value: "JCB", label: "JCB Equipment" },
+                      { value: "Breaker", label: "Breaker Equipment" },
+                    ]}
+                    onChange={(val) => setFormData({ ...formData, equipmentType: val })}
+                  />
                 </div>
                 <div className={scss["jcb-rent-section__form-group"]}>
                   <label>State *</label>
-                  <select name="state" value={formData.state} onChange={handleInputChange}>
-                    <option value="">Select State</option>
-                    {indianStates.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
+                  <CustomSelect
+                    value={formData.state}
+                    placeholder="Select State"
+                    options={indianStates.map((s) => ({ value: s, label: s }))}
+                    onChange={(val) => setFormData({ ...formData, state: val })}
+                  />
                 </div>
                 <div className={scss["jcb-rent-section__form-group"]}>
                   <label>District *</label>
@@ -216,12 +297,15 @@ const JCBRentSection = () => {
                 </div>
                 <div className={scss["jcb-rent-section__form-group"]}>
                   <label>Rental Duration *</label>
-                  <select name="rentTime" value={formData.rentTime} onChange={handleInputChange}>
-                    <option value="">Select rental duration</option>
-                    {rentTimeOptions.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label} - ₹{formatCurrency(o.rate)}</option>
-                    ))}
-                  </select>
+                  <CustomSelect
+                    value={formData.rentTime}
+                    placeholder="Select rental duration"
+                    options={rentTimeOptions.map((o) => ({
+                      value: o.value,
+                      label: `${o.label} - ₹${formatCurrency(o.rate)}`,
+                    }))}
+                    onChange={(val) => setFormData({ ...formData, rentTime: val })}
+                  />
                 </div>
 
                 {formData.rentTime && (

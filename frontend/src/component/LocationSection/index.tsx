@@ -128,6 +128,12 @@ const LocationSection = () => {
             Click the button below to open detailed location & directions.
           </p>
           <div className={styles.location__map_interactive_box}>
+            <div className={styles.location__map_interactive_image}>
+              <img
+                src="/images/workshop-location.jpg"
+                alt="Mamta Engineering Works Workshop"
+              />
+            </div>
             <div className={styles.location__map_interactive_pin}>
               <MapPin />
             </div>

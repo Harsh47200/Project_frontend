@@ -18,12 +18,20 @@
   &__container {
     position: relative;
     z-index: 10;
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
     padding: 0 1rem;
 
+    @media (max-width: 359px) {
+      padding: 0 0.75rem;
+    }
+
     @media (min-width: 640px) {
       padding: 0 1.5rem;
+    }
+
+    @media (min-width: 1280px) {
+      padding: 0 2rem;
     }
   }
 
@@ -33,6 +41,10 @@
     text-align: center;
     margin-bottom: 1rem;
     animation: slide-up 0.8s ease-out;
+
+    @media (max-width: 359px) {
+      font-size: 1.3rem;
+    }
 
     @media (min-width: 640px) {
       font-size: 2rem;
@@ -46,27 +58,31 @@
   }
 
   &__subtitle {
-    font-size: 1rem;
+    font-size: 0.95rem;
     text-align: center;
     max-width: 48rem;
-    margin: 0 auto 3rem;
+    margin: 0 auto 2rem;
     animation: slide-up 0.8s ease-out;
     animation-delay: 0.2s;
 
+    @media (max-width: 359px) {
+      font-size: 0.875rem;
+    }
+
     @media (min-width: 640px) {
       font-size: 1.125rem;
-      margin-bottom: 4rem;
+      margin-bottom: 3.5rem;
     }
   }
 
   &__grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1.5rem;
+    gap: 1.25rem;
     max-width: 60rem;
-    margin: 0 auto 3rem;
+    margin: 0 auto 2.5rem;
 
-    @media (min-width: 640px) {
+    @media (min-width: 768px) {
       grid-template-columns: repeat(3, 1fr);
       gap: 2rem;
       margin-bottom: 4rem;
@@ -75,7 +91,7 @@
 
   &__card {
     text-align: center;
-    padding: 1.5rem;
+    padding: 1.25rem;
     border-radius: 0.75rem;
     background: rgba(255, 255, 255, 0.1);
     backdrop-filter: blur(10px);
@@ -84,6 +100,14 @@
     position: relative;
     overflow: hidden;
     transition: all 0.3s ease;
+
+    @media (max-width: 359px) {
+      padding: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      padding: 1.5rem;
+    }
 
     &:hover {
       transform: scale(1.05) rotateY(5deg);
@@ -135,6 +159,7 @@
   &__card_text {
     font-size: 0.875rem;
     opacity: 0.9;
+    overflow-wrap: anywhere;
 
     @media (min-width: 640px) {
       font-size: 1rem;
@@ -144,24 +169,31 @@
   &__buttons {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 1rem;
     animation: slide-up 0.8s ease-out;
     animation-delay: 0.4s;
 
     @media (min-width: 640px) {
       flex-direction: row;
+      align-items: center;
       justify-content: center;
     }
   }
 
   &__btn {
+    width: 100%;
     padding: 0.75rem 1.5rem;
     border-radius: 0.5rem;
     font-weight: 600;
     position: relative;
     overflow: hidden;
     transition: all 0.3s ease;
+    justify-content: center;
+
+    @media (min-width: 640px) {
+      width: auto;
+    }
 
     &__primary {
       background: rgb(31, 41, 55);

@@ -5,13 +5,25 @@
   position: relative;
   overflow: hidden;
 
+  @media (max-width: 359px) {
+    padding: 1.5rem 0;
+  }
+
   &__container {
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
     padding: 0 1rem;
 
+    @media (max-width: 359px) {
+      padding: 0 0.75rem;
+    }
+
     @media (min-width: 640px) {
       padding: 0 1.5rem;
+    }
+
+    @media (min-width: 1280px) {
+      padding: 0 2rem;
     }
   }
 
@@ -62,9 +74,13 @@
   }
 
   &__text {
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 700;
     color: #f3f4f6;
+
+    @media (max-width: 359px) {
+      font-size: 0.85rem;
+    }
 
     span {
       color: #facc15;
@@ -77,23 +93,31 @@
   }
 
   &__copyright {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     color: #9ca3af;
     animation: slide-up 0.8s ease-out;
     animation-delay: 0.3s;
+
+    @media (max-width: 359px) {
+      font-size: 0.72rem;
+    }
+
+    @media (min-width: 640px) {
+      font-size: 0.85rem;
+    }
   }
 
   /* Scroll to top button */
   &__scrollTop {
     position: fixed;
-    bottom: 1.5rem;
-    right: 1.5rem;
+    bottom: 1.25rem;
+    right: 1.25rem;
     background: linear-gradient(135deg, #facc15, #d97706);
     color: #111827;
     border: none;
     border-radius: 50%;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.5rem;
+    height: 2.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -103,6 +127,20 @@
     transition: transform 0.3s ease, box-shadow 0.3s ease;
     animation: fade-in-up 0.8s ease both, float 3s ease-in-out infinite;
     z-index: 50;
+
+    @media (max-width: 359px) {
+      bottom: 0.85rem;
+      right: 0.85rem;
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+
+    @media (min-width: 640px) {
+      bottom: 1.5rem;
+      right: 1.5rem;
+      width: 2.75rem;
+      height: 2.75rem;
+    }
 
     &:hover {
       transform: translateY(-6px) scale(1.1);
