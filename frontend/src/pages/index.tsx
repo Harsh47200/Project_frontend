@@ -8,10 +8,12 @@ import TestimonialsSection from "@/component/TestimonialsSection";
 import ContactSection from "@/component/ContactSection";
 import Footer from "@/component/Footer";
 import JCBRentSection from "@/component/RentJcbSection";
+import RentalNoticeModal from "@/component/RentalNoticeModal";
 
 export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50">
+      <RentalNoticeModal />
       <Header />
       <HeroSection />
       <DescriptionSection />

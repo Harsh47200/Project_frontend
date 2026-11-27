@@ -1,0 +1,204 @@
+.notice {
+  &__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    animation: notice-fade-in 0.25s ease-out;
+
+    @media (max-width: 359px) {
+      padding: 0.65rem;
+    }
+  }
+
+  &__card {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+    color: #f8fafc;
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    border-top: 4px solid #facc15;
+    border-radius: 1.125rem;
+    padding: 1.75rem 1.5rem 1.5rem;
+    text-align: center;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.45);
+    animation: notice-pop-in 0.3s ease-out;
+
+    @media (max-width: 359px) {
+      padding: 1.5rem 1rem 1.25rem;
+      border-radius: 0.9rem;
+    }
+
+    @media (min-width: 640px) {
+      padding: 2rem 2rem 1.75rem;
+    }
+  }
+
+  &__close {
+    position: absolute;
+    top: 0.85rem;
+    right: 0.85rem;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+
+    &:hover {
+      background: rgba(250, 204, 21, 0.2);
+      color: #facc15;
+      transform: scale(1.08);
+    }
+  }
+
+  &__icon_wrap {
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: 0 auto 0.85rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, #facc15, #d97706);
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.45);
+
+    @media (max-width: 359px) {
+      width: 3rem;
+      height: 3rem;
+    }
+  }
+
+  &__badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #facc15;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    margin-bottom: 0.75rem;
+  }
+
+  &__title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 0.75rem;
+    line-height: 1.3;
+
+    @media (max-width: 359px) {
+      font-size: 1.1rem;
+    }
+
+    @media (min-width: 640px) {
+      font-size: 1.4rem;
+    }
+  }
+
+  &__message {
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: #cbd5e1;
+    margin: 0 0 1.4rem;
+
+    strong {
+      color: #facc15;
+      font-weight: 700;
+    }
+
+    @media (max-width: 359px) {
+      font-size: 0.875rem;
+      margin-bottom: 1.15rem;
+    }
+
+    @media (min-width: 640px) {
+      font-size: 1rem;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+
+    @media (min-width: 480px) {
+      flex-direction: row;
+      gap: 0.75rem;
+    }
+  }
+
+  &__btn_primary {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.15rem;
+    border: none;
+    border-radius: 0.75rem;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(245, 158, 11, 0.35);
+    }
+  }
+
+  &__btn_secondary {
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f1f5f9;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+  }
+}
+
+@keyframes notice-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes notice-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
