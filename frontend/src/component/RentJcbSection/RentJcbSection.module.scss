@@ -1,8 +1,16 @@
 .jcb-rent-section {
-    padding: 80px 0;
+    padding: 48px 0;
     background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
     position: relative;
-    overflow: hidden;
+    overflow-x: clip;
+
+    @media (min-width: 640px) {
+        padding: 64px 0;
+    }
+
+    @media (min-width: 1024px) {
+        padding: 80px 0;
+    }
 
     &::before {
         content: "";
@@ -16,36 +24,77 @@
     }
 
     &__container {
-        max-width: 1200px;
+        max-width: 1280px;
         margin: 0 auto;
-        padding: 0 20px;
+        padding: 0 16px;
         position: relative;
         z-index: 1;
+
+        @media (max-width: 359px) {
+            padding: 0 12px;
+        }
+
+        @media (min-width: 640px) {
+            padding: 0 24px;
+        }
     }
 
     &__header {
         text-align: center;
-        margin-bottom: 60px;
+        margin-bottom: 36px;
         animation: fadeInUp 0.8s ease-out;
+
+        @media (min-width: 640px) {
+            margin-bottom: 48px;
+        }
+
+        @media (min-width: 1024px) {
+            margin-bottom: 60px;
+        }
     }
 
     &__title {
-        font-size: 3rem;
+        font-size: 1.75rem;
         font-weight: 800;
         background: linear-gradient(135deg, #fbbf24, #f59e0b);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
-        margin-bottom: 16px;
+        margin-bottom: 12px;
         line-height: 1.2;
+
+        @media (max-width: 359px) {
+            font-size: 1.5rem;
+        }
+
+        @media (min-width: 640px) {
+            font-size: 2.35rem;
+            margin-bottom: 16px;
+        }
+
+        @media (min-width: 1024px) {
+            font-size: 3rem;
+        }
     }
 
     &__subtitle {
-        font-size: 1.25rem;
+        font-size: 0.95rem;
         color: #64748b;
         max-width: 600px;
         margin: 0 auto;
         line-height: 1.6;
+
+        @media (max-width: 359px) {
+            font-size: 0.875rem;
+        }
+
+        @media (min-width: 640px) {
+            font-size: 1.125rem;
+        }
+
+        @media (min-width: 1024px) {
+            font-size: 1.25rem;
+        }
     }
 
     &__content-grid {
@@ -138,41 +187,73 @@
     &__nav-arrow {
         position: absolute;
         top: 50%;
-        background: rgba(255, 255, 255, 0.2);
+        transform: translateY(-50%);
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(8px);
+        color: #ffffff;
         border-radius: 50%;
-        width: 48px;
-        height: 48px;
+        width: 36px;
+        height: 36px;
         display: flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
+        transition: background-color 0.2s ease, transform 0.2s ease;
+
+        @media (min-width: 640px) {
+            width: 44px;
+            height: 44px;
+        }
+
+        &:hover {
+            background: rgba(15, 23, 42, 0.8);
+            transform: translateY(-50%) scale(1.08);
+        }
 
         &--left {
-            left: 16px;
+            left: 12px;
         }
 
         &--right {
-            right: 16px;
+            right: 12px;
         }
     }
 
     &__thumbnails {
         display: flex;
-        gap: 12px;
+        flex-wrap: wrap;
+        gap: 8px;
         justify-content: center;
-        margin-top: 20px;
+        margin-top: 16px;
+
+        @media (min-width: 640px) {
+            gap: 12px;
+            margin-top: 20px;
+        }
     }
 
     &__thumbnail {
-        width: 60px;
-        height: 60px;
-        border-radius: 12px;
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
         overflow: hidden;
         cursor: pointer;
         border: 2px solid transparent;
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+
+        @media (min-width: 640px) {
+            width: 64px;
+            height: 64px;
+            border-radius: 12px;
+        }
+
+        &:hover {
+            transform: translateY(-2px);
+        }
 
         &.active {
-            border-color: #fbbf24;
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
         }
 
         img {
