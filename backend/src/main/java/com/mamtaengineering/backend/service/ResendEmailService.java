@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.util.HtmlUtils;
 
 import java.util.LinkedHashMap;
@@ -72,6 +73,10 @@ public class ResendEmailService {
 
             log.info("Resend inquiry email sent for request #{} to {}.", request.getId(), notifyTo);
             return true;
+        } catch (RestClientResponseException ex) {
+            log.error("Resend API error for request #{} (status {}): {}",
+                    request.getId(), ex.getStatusCode(), ex.getResponseBodyAsString());
+            return false;
         } catch (Exception ex) {
             log.error("Failed to send Resend inquiry email for request #{}: {}", request.getId(), ex.getMessage());
             return false;

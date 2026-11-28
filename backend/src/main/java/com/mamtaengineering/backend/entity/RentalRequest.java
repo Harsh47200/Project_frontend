@@ -41,6 +41,9 @@ public class RentalRequest {
     @Column(name = "whatsapp_sent", nullable = false)
     private boolean whatsappSent = false;
 
+    @Transient
+    private boolean emailSent = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -81,6 +84,9 @@ public class RentalRequest {
 
     public boolean isWhatsappSent() { return whatsappSent; }
     public void setWhatsappSent(boolean whatsappSent) { this.whatsappSent = whatsappSent; }
+
+    public boolean isEmailSent() { return emailSent; }
+    public void setEmailSent(boolean emailSent) { this.emailSent = emailSent; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

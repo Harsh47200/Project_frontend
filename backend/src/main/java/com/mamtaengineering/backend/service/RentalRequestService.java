@@ -38,7 +38,8 @@ public class RentalRequestService {
         entity.setRate(dto.getRate());
 
         RentalRequest saved = repository.save(entity);
-        resendEmailService.sendRentalInquiryEmail(saved);
+        boolean emailSent = resendEmailService.sendRentalInquiryEmail(saved);
+        saved.setEmailSent(emailSent);
         boolean sent = whatsAppService.sendRentalNotification(saved);
         if (sent) {
             saved.setWhatsappSent(true);
