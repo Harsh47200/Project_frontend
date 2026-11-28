@@ -172,34 +172,62 @@ const JCBRentSection = () => {
     return true;
   };
 
+  const buildWhatsAppUrl = (rate: number) => {
+    const ownerWhatsApp = process.env.NEXT_PUBLIC_OWNER_WHATSAPP || "917990178938";
+    const selectedOption = rentTimeOptions.find((option) => option.value === formData.rentTime);
+    const durationLabel = selectedOption ? selectedOption.label : formData.rentTime;
+
+    const message = [
+      "*New Equipment Rental Request*",
+      "--------------------------------",
+      `*Name:* ${formData.name}`,
+      `*Mobile:* ${formData.mobile}`,
+      `*Email:* ${formData.email}`,
+      `*Equipment:* ${formData.equipmentType}`,
+      `*Duration:* ${durationLabel}`,
+      `*Rate:* Rs. ${formatCurrency(rate)}`,
+      `*Location:* ${formData.village}, ${formData.district}, ${formData.state}`,
+    ].join("\n");
+
+    return `https://wa.me/${ownerWhatsApp}?text=${encodeURIComponent(message)}`;
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
 
+    const rate = calculateRate();
+    const payload = { ...formData, rate };
+    const whatsappUrl = buildWhatsAppUrl(rate);
+
     try {
-      const payload = { ...formData, rate: calculateRate() };
-      const response = await fetch(`${apiUrl}/api/contact/rent-request`, {
+      await fetch(`${apiUrl}/api/contact/rent-request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
-
-      if (response.ok && data.status === "success") {
-        Swal.fire("✅ Request Submitted!", data.message || "Your request has been submitted successfully!", "success");
-        setFormData({
-          name: "", email: "", mobile: "", state: "", district: "", village: "", rentTime: "", equipmentType: "JCB",
-        });
-      } else {
-        Swal.fire("Submission Failed", data.message || "Failed to submit request.", "error");
-      }
     } catch (error) {
-      console.error(error);
-      Swal.fire("Failed!", "Failed to submit request. Please try again.", "error");
+      // Continue to WhatsApp even if backend is waking up or unreachable
+      console.error("Failed to save rental request to backend:", error);
     } finally {
       setSubmitting(false);
     }
+
+    const win = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    if (!win) {
+      window.location.href = whatsappUrl;
+    }
+
+    setFormData({
+      name: "", email: "", mobile: "", state: "", district: "", village: "", rentTime: "", equipmentType: "JCB",
+    });
+
+    Swal.fire(
+      "Opening WhatsApp",
+      "Your rental details are ready in WhatsApp — just tap Send to message the owner!",
+      "success"
+    );
   };
 
   const nextImage = () => setCurrentImageIndex((prev) => (prev + 1) % jcbImages.length);
