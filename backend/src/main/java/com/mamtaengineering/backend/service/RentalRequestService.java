@@ -13,10 +13,15 @@ public class RentalRequestService {
 
     private final RentalRequestRepository repository;
     private final WhatsAppService whatsAppService;
+    private final ResendEmailService resendEmailService;
 
-    public RentalRequestService(RentalRequestRepository repository, WhatsAppService whatsAppService) {
+    public RentalRequestService(
+            RentalRequestRepository repository,
+            WhatsAppService whatsAppService,
+            ResendEmailService resendEmailService) {
         this.repository = repository;
         this.whatsAppService = whatsAppService;
+        this.resendEmailService = resendEmailService;
     }
 
     @Transactional
@@ -33,6 +38,7 @@ public class RentalRequestService {
         entity.setRate(dto.getRate());
 
         RentalRequest saved = repository.save(entity);
+        resendEmailService.sendRentalInquiryEmail(saved);
         boolean sent = whatsAppService.sendRentalNotification(saved);
         if (sent) {
             saved.setWhatsappSent(true);
