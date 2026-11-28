@@ -53,7 +53,8 @@ public class ResendEmailService {
         String htmlBody = buildHtmlBody(request);
 
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("from", fromEmail);
+        String sanitizedFrom = sanitizeFromAddress(fromEmail);
+        payload.put("from", sanitizedFrom);
         payload.put("to", List.of(notifyTo.trim()));
         if (request.getEmail() != null && !request.getEmail().isBlank()) {
             payload.put("reply_to", request.getEmail().trim());
@@ -74,13 +75,28 @@ public class ResendEmailService {
             log.info("Resend inquiry email sent for request #{} to {}.", request.getId(), notifyTo);
             return true;
         } catch (RestClientResponseException ex) {
-            log.error("Resend API error for request #{} (status {}): {}",
-                    request.getId(), ex.getStatusCode(), ex.getResponseBodyAsString());
+            log.error("Resend API error for request #{} (status {}, from='{}'): {}",
+                    request.getId(), ex.getStatusCode(), sanitizedFrom, ex.getResponseBodyAsString());
             return false;
         } catch (Exception ex) {
             log.error("Failed to send Resend inquiry email for request #{}: {}", request.getId(), ex.getMessage());
             return false;
         }
+    }
+
+    private String sanitizeFromAddress(String rawFrom) {
+        if (rawFrom == null) {
+            return "Mamta Engineering Works <onboarding@resend.dev>";
+        }
+        String cleaned = rawFrom.trim();
+        if ((cleaned.startsWith("\"") && cleaned.endsWith("\""))
+                || (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
+            cleaned = cleaned.substring(1, cleaned.length() - 1).trim();
+        }
+        if (cleaned.isBlank() || !cleaned.contains("@")) {
+            return "Mamta Engineering Works <onboarding@resend.dev>";
+        }
+        return cleaned;
     }
 
     private String buildPlainTextBody(RentalRequest request) {
