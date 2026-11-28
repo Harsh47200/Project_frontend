@@ -192,7 +192,7 @@ const JCBRentSection = () => {
     return `https://wa.me/${ownerWhatsApp}?text=${encodeURIComponent(message)}`;
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
@@ -201,33 +201,39 @@ const JCBRentSection = () => {
     const payload = { ...formData, rate };
     const whatsappUrl = buildWhatsAppUrl(rate);
 
-    try {
-      await fetch(`${apiUrl}/api/contact/rent-request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-    } catch (error) {
-      // Continue to WhatsApp even if backend is waking up or unreachable
+    // Save to backend in the background with keepalive so it completes even if the tab navigates
+    fetch(`${apiUrl}/api/contact/rent-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch((error) => {
       console.error("Failed to save rental request to backend:", error);
-    } finally {
-      setSubmitting(false);
-    }
+    });
 
+    // Open synchronously inside the submit gesture so browsers don't block WhatsApp
     const win = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
     if (!win) {
       window.location.href = whatsappUrl;
     }
 
+    setSubmitting(false);
     setFormData({
       name: "", email: "", mobile: "", state: "", district: "", village: "", rentTime: "", equipmentType: "JCB",
     });
 
-    Swal.fire(
-      "Opening WhatsApp",
-      "Your rental details are ready in WhatsApp — just tap Send to message the owner!",
-      "success"
-    );
+    Swal.fire({
+      icon: "success",
+      title: "Opening WhatsApp",
+      text: "Your rental details are ready in WhatsApp — just tap Send to message the owner!",
+      confirmButtonText: "Open WhatsApp",
+      showCancelButton: true,
+      cancelButtonText: "Close",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        window.location.href = whatsappUrl;
+      }
+    });
   };
 
   const nextImage = () => setCurrentImageIndex((prev) => (prev + 1) % jcbImages.length);
