@@ -34,7 +34,6 @@ public class ContactController {
                 "status", "success",
                 "message", "Your request has been submitted successfully!",
                 "id", saved.getId(),
-                "whatsappSent", saved.isWhatsappSent(),
                 "emailSent", saved.isEmailSent()
         ));
     }

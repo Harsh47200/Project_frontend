@@ -12,15 +12,12 @@ import java.util.List;
 public class RentalRequestService {
 
     private final RentalRequestRepository repository;
-    private final WhatsAppService whatsAppService;
     private final ResendEmailService resendEmailService;
 
     public RentalRequestService(
             RentalRequestRepository repository,
-            WhatsAppService whatsAppService,
             ResendEmailService resendEmailService) {
         this.repository = repository;
-        this.whatsAppService = whatsAppService;
         this.resendEmailService = resendEmailService;
     }
 
@@ -40,11 +37,6 @@ public class RentalRequestService {
         RentalRequest saved = repository.save(entity);
         boolean emailSent = resendEmailService.sendRentalInquiryEmail(saved);
         saved.setEmailSent(emailSent);
-        boolean sent = whatsAppService.sendRentalNotification(saved);
-        if (sent) {
-            saved.setWhatsappSent(true);
-            saved = repository.save(saved);
-        }
         return saved;
     }
 
