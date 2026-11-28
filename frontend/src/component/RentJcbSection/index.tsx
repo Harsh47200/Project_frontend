@@ -102,6 +102,7 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
 const JCBRentSection = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
   const [formData, setFormData] = useState<FormData>({
     name: "",
@@ -178,7 +179,7 @@ const JCBRentSection = () => {
 
     try {
       const payload = { ...formData, rate: calculateRate() };
-      const response = await fetch("http://localhost:8080/api/contact/rent-request", {
+      const response = await fetch(`${apiUrl}/api/contact/rent-request`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

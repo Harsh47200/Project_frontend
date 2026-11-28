@@ -1,0 +1,58 @@
+package com.mamtaengineering.backend.controller;
+
+import com.mamtaengineering.backend.dto.RentRequestDto;
+import com.mamtaengineering.backend.entity.RentalRequest;
+import com.mamtaengineering.backend.service.RentalRequestService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api")
+public class ContactController {
+
+    private final RentalRequestService rentalRequestService;
+
+    public ContactController(RentalRequestService rentalRequestService) {
+        this.rentalRequestService = rentalRequestService;
+    }
+
+    @GetMapping("/health")
+    public Map<String, String> health() {
+        return Map.of("status", "ok");
+    }
+
+    @PostMapping("/contact/rent-request")
+    public ResponseEntity<Map<String, Object>> submitRentRequest(@Valid @RequestBody RentRequestDto dto) {
+        RentalRequest saved = rentalRequestService.createAndNotify(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "status", "success",
+                "message", "Your request has been submitted successfully!",
+                "id", saved.getId(),
+                "whatsappSent", saved.isWhatsappSent()
+        ));
+    }
+
+    @GetMapping("/contact/rent-requests")
+    public List<RentalRequest> listRentRequests() {
+        return rentalRequestService.getAllRequests();
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .findFirst()
+                .map(err -> err.getDefaultMessage())
+                .orElse("Invalid request data");
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", "error",
+                "message", message
+        ));
+    }
+}
+
