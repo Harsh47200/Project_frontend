@@ -85,16 +85,22 @@ public class ResendEmailService {
     }
 
     private String sanitizeFromAddress(String rawFrom) {
+        String defaultFrom = "Mamta Engineering Works <onboarding@resend.dev>";
         if (rawFrom == null) {
-            return "Mamta Engineering Works <onboarding@resend.dev>";
+            return defaultFrom;
         }
         String cleaned = rawFrom.trim();
         if ((cleaned.startsWith("\"") && cleaned.endsWith("\""))
                 || (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
             cleaned = cleaned.substring(1, cleaned.length() - 1).trim();
         }
-        if (cleaned.isBlank() || !cleaned.contains("@")) {
-            return "Mamta Engineering Works <onboarding@resend.dev>";
+        if (cleaned.isBlank() || cleaned.contains("yourdomain.com") || cleaned.contains("example.com")) {
+            return defaultFrom;
+        }
+        boolean isPlainEmail = cleaned.matches("^[^<>@\\s]+@[^<>@\\s]+\\.[^<>@\\s]+$");
+        boolean isNamedEmail = cleaned.matches("^[^<>]+<[^<>@\\s]+@[^<>@\\s]+\\.[^<>@\\s]+>$");
+        if (!isPlainEmail && !isNamedEmail) {
+            return defaultFrom;
         }
         return cleaned;
     }
