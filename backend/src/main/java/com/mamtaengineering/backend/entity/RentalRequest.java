@@ -38,6 +38,9 @@ public class RentalRequest {
     @Column(nullable = false)
     private Integer rate;
 
+    @Transient
+    private boolean emailSent = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -132,5 +135,13 @@ public class RentalRequest {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public boolean isEmailSent() {
+        return emailSent;
+    }
+
+    public void setEmailSent(boolean emailSent) {
+        this.emailSent = emailSent;
     }
 }
