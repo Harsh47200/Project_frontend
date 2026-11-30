@@ -75,6 +75,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
   const lastTranslatedTextMap = useRef(new WeakMap<Text, string>());
   const originalAttrMap = useRef(new WeakMap<Element, Record<string, string>>());
   const cacheRef = useRef<Record<string, Record<string, string>>>({});
+  const inFlightRef = useRef<Set<string>>(new Set());
   const pendingTimerRef = useRef<number | null>(null);
 
   const getLangCache = (code: string): Record<string, string> => {
@@ -183,50 +184,60 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     });
 
-    if (missingSet.size > 0) {
+    const applyTranslations = () => {
+      if (langRef.current !== targetLang) return;
+      isApplyingRef.current = true;
+      try {
+        for (const { node: textNode, orig } of textNodes) {
+          const translated = dict[orig];
+          if (translated && textNode.nodeValue !== translated) {
+            textNode.nodeValue = translated;
+            lastTranslatedTextMap.current.set(textNode, translated);
+          }
+        }
+        for (const { el, attr, orig } of attrTargets) {
+          const translated = dict[orig];
+          if (translated && el.getAttribute(attr) !== translated) {
+            el.setAttribute(attr, translated);
+          }
+        }
+      } finally {
+        isApplyingRef.current = false;
+      }
+    };
+
+    // Apply any already-cached translations immediately before fetching missing ones
+    applyTranslations();
+
+    const toFetch = Array.from(missingSet).filter(
+      (text) => !inFlightRef.current.has(`${targetLang}::${text}`)
+    );
+
+    if (toFetch.length > 0) {
+      toFetch.forEach((text) => inFlightRef.current.add(`${targetLang}::${text}`));
       setIsTranslating(true);
       try {
-        const missingList = Array.from(missingSet);
         const res = await fetch("/api/translate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ targetLang, texts: missingList }),
+          body: JSON.stringify({ targetLang, texts: toFetch }),
         });
         if (res.ok) {
           const data = (await res.json()) as { translations?: string[] };
           if (Array.isArray(data.translations)) {
-            missingList.forEach((src, i) => {
+            toFetch.forEach((src, i) => {
               dict[src] = data.translations?.[i] || src;
             });
             saveLangCache(targetLang, dict);
+            applyTranslations();
           }
         }
       } catch (err) {
         console.error("Dynamic page translation error:", err);
       } finally {
+        toFetch.forEach((text) => inFlightRef.current.delete(`${targetLang}::${text}`));
         setIsTranslating(false);
       }
-    }
-
-    if (langRef.current !== targetLang) return;
-
-    isApplyingRef.current = true;
-    try {
-      for (const { node: textNode, orig } of textNodes) {
-        const translated = dict[orig];
-        if (translated && textNode.nodeValue !== translated) {
-          textNode.nodeValue = translated;
-          lastTranslatedTextMap.current.set(textNode, translated);
-        }
-      }
-      for (const { el, attr, orig } of attrTargets) {
-        const translated = dict[orig];
-        if (translated && el.getAttribute(attr) !== translated) {
-          el.setAttribute(attr, translated);
-        }
-      }
-    } finally {
-      isApplyingRef.current = false;
     }
   }, [restoreOriginalDOM]);
 
