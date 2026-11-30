@@ -38,12 +38,6 @@ public class RentalRequest {
     @Column(nullable = false)
     private Integer rate;
 
-    @Column(name = "whatsapp_sent", nullable = false)
-    private boolean whatsappSent = false;
-
-    @Transient
-    private boolean emailSent = false;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -52,43 +46,91 @@ public class RentalRequest {
         this.createdAt = Instant.now();
     }
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public String getName() {
+        return name;
+    }
 
-    public String getMobile() { return mobile; }
-    public void setMobile(String mobile) { this.mobile = mobile; }
+    public void setName(String name) {
+        this.name = name;
+    }
 
-    public String getEquipmentType() { return equipmentType; }
-    public void setEquipmentType(String equipmentType) { this.equipmentType = equipmentType; }
+    public String getEmail() {
+        return email;
+    }
 
-    public String getState() { return state; }
-    public void setState(String state) { this.state = state; }
+    public void setEmail(String email) {
+        this.email = email;
+    }
 
-    public String getDistrict() { return district; }
-    public void setDistrict(String district) { this.district = district; }
+    public String getMobile() {
+        return mobile;
+    }
 
-    public String getVillage() { return village; }
-    public void setVillage(String village) { this.village = village; }
+    public void setMobile(String mobile) {
+        this.mobile = mobile;
+    }
 
-    public String getRentTime() { return rentTime; }
-    public void setRentTime(String rentTime) { this.rentTime = rentTime; }
+    public String getEquipmentType() {
+        return equipmentType;
+    }
 
-    public Integer getRate() { return rate; }
-    public void setRate(Integer rate) { this.rate = rate; }
+    public void setEquipmentType(String equipmentType) {
+        this.equipmentType = equipmentType;
+    }
 
-    public boolean isWhatsappSent() { return whatsappSent; }
-    public void setWhatsappSent(boolean whatsappSent) { this.whatsappSent = whatsappSent; }
+    public String getState() {
+        return state;
+    }
 
-    public boolean isEmailSent() { return emailSent; }
-    public void setEmailSent(boolean emailSent) { this.emailSent = emailSent; }
+    public void setState(String state) {
+        this.state = state;
+    }
 
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public String getDistrict() {
+        return district;
+    }
+
+    public void setDistrict(String district) {
+        this.district = district;
+    }
+
+    public String getVillage() {
+        return village;
+    }
+
+    public void setVillage(String village) {
+        this.village = village;
+    }
+
+    public String getRentTime() {
+        return rentTime;
+    }
+
+    public void setRentTime(String rentTime) {
+        this.rentTime = rentTime;
+    }
+
+    public Integer getRate() {
+        return rate;
+    }
+
+    public void setRate(Integer rate) {
+        this.rate = rate;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
 }
-
