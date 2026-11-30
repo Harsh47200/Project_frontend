@@ -1,8 +1,10 @@
 package com.mamtaengineering.backend.controller;
 
+import com.mamtaengineering.backend.dto.EmergencyContactDto;
 import com.mamtaengineering.backend.dto.RentRequestDto;
 import com.mamtaengineering.backend.entity.RentalRequest;
 import com.mamtaengineering.backend.service.RentalRequestService;
+import com.mamtaengineering.backend.service.ResendEmailService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,9 +19,12 @@ import java.util.Map;
 public class ContactController {
 
     private final RentalRequestService rentalRequestService;
+    private final ResendEmailService resendEmailService;
 
-    public ContactController(RentalRequestService rentalRequestService) {
+    public ContactController(RentalRequestService rentalRequestService,
+                             ResendEmailService resendEmailService) {
         this.rentalRequestService = rentalRequestService;
+        this.resendEmailService = resendEmailService;
     }
 
     @GetMapping("/health")
@@ -41,6 +46,17 @@ public class ContactController {
     @GetMapping("/contact/rent-requests")
     public List<RentalRequest> listRentRequests() {
         return rentalRequestService.getAllRequests();
+    }
+
+    @PostMapping("/contact/emergency-email")
+    public ResponseEntity<Map<String, Object>> emergencyEmail(
+            @Valid @RequestBody EmergencyContactDto dto) {
+        boolean sent = resendEmailService.sendEmergencyEmail(dto);
+        return ResponseEntity.ok(Map.of(
+                "status", "success",
+                "message", "Emergency request received. We will contact you shortly.",
+                "emailSent", sent
+        ));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

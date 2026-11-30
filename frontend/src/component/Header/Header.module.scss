@@ -121,11 +121,16 @@
       text-overflow: ellipsis;
 
       @media (max-width: 359px) {
-        font-size: 0.78rem;
+        font-size: 0.72rem;
         letter-spacing: 0;
       }
 
-      @media (min-width: 400px) {
+      @media (min-width: 360px) and (max-width: 499px) {
+        font-size: 0.82rem;
+        letter-spacing: 0;
+      }
+
+      @media (min-width: 500px) {
         font-size: 1rem;
         letter-spacing: 0.5px;
       }
@@ -151,14 +156,21 @@
     color: #d1d5db;
     letter-spacing: 0.3px;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     animation: shimmer 2s infinite linear;
 
     @media (max-width: 359px) {
-      font-size: 0.6rem;
+      font-size: 0.58rem;
       letter-spacing: 0;
     }
 
-    @media (min-width: 400px) {
+    @media (min-width: 360px) and (max-width: 499px) {
+      font-size: 0.63rem;
+      letter-spacing: 0;
+    }
+
+    @media (min-width: 500px) {
       font-size: 0.72rem;
     }
 

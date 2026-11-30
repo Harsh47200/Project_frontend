@@ -1,5 +1,6 @@
 package com.mamtaengineering.backend.service;
 
+import com.mamtaengineering.backend.dto.EmergencyContactDto;
 import com.mamtaengineering.backend.entity.RentalRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -89,11 +90,14 @@ public class ResendEmailService {
         if (rawFrom == null) {
             return defaultFrom;
         }
+        // Strip surrounding quotes
         String cleaned = rawFrom.trim();
         if ((cleaned.startsWith("\"") && cleaned.endsWith("\""))
                 || (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
             cleaned = cleaned.substring(1, cleaned.length() - 1).trim();
         }
+        // Strip any " (defaults to ...)" or "(..." parenthetical suffix
+        cleaned = cleaned.replaceAll("\\s*\\(.*\\)\\s*$", "").trim();
         if (cleaned.isBlank() || cleaned.contains("yourdomain.com") || cleaned.contains("example.com")) {
             return defaultFrom;
         }
@@ -103,6 +107,99 @@ public class ResendEmailService {
             return defaultFrom;
         }
         return cleaned;
+    }
+
+    /**
+     * Sends emergency support request email to owner.
+     */
+    public boolean sendEmergencyEmail(EmergencyContactDto dto) {
+        if (apiKey == null || apiKey.isBlank() || notifyTo == null || notifyTo.isBlank()) {
+            log.warn("Resend email not configured; skipping emergency email.");
+            return false;
+        }
+
+        String name = dto.getName() != null ? dto.getName().trim() : "Unknown";
+        String subject = String.format("\uD83D\uDEA8 Emergency Service Request from %s", name);
+
+        String textBody = buildEmergencyTextBody(dto);
+        String htmlBody = buildEmergencyHtmlBody(dto);
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        String sanitizedFrom = sanitizeFromAddress(fromEmail);
+        payload.put("from", sanitizedFrom);
+        payload.put("to", List.of(notifyTo.trim()));
+        if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
+            payload.put("reply_to", dto.getEmail().trim());
+        }
+        payload.put("subject", subject);
+        payload.put("text", textBody);
+        payload.put("html", htmlBody);
+
+        try {
+            restClient.post()
+                    .uri(RESEND_EMAILS_URL)
+                    .header("Authorization", "Bearer " + apiKey.trim())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(payload)
+                    .retrieve()
+                    .toBodilessEntity();
+
+            log.info("Emergency email sent from {} to {}.", name, notifyTo);
+            return true;
+        } catch (RestClientResponseException ex) {
+            log.error("Resend API error for emergency email (status {}, from='{}'): {}",
+                    ex.getStatusCode(), sanitizedFrom, ex.getResponseBodyAsString());
+            return false;
+        } catch (Exception ex) {
+            log.error("Failed to send emergency email: {}", ex.getMessage());
+            return false;
+        }
+    }
+
+    private String buildEmergencyTextBody(EmergencyContactDto dto) {
+        return """
+                🚨 EMERGENCY SERVICE REQUEST
+
+                From: %s
+                Email: %s
+                Phone: %s
+
+                Emergency Details:
+                %s
+
+                Reply directly to this email to respond to the customer.
+                """.formatted(
+                dto.getName() != null ? dto.getName() : "N/A",
+                dto.getEmail() != null ? dto.getEmail() : "N/A",
+                dto.getPhoneNumber() != null && !dto.getPhoneNumber().isBlank() ? dto.getPhoneNumber() : "Not provided",
+                dto.getDetails() != null && !dto.getDetails().isBlank() ? dto.getDetails() : "No details provided"
+        );
+    }
+
+    private String buildEmergencyHtmlBody(EmergencyContactDto dto) {
+        String name     = HtmlUtils.htmlEscape(dto.getName() != null ? dto.getName() : "N/A");
+        String email    = HtmlUtils.htmlEscape(dto.getEmail() != null ? dto.getEmail() : "N/A");
+        String phone    = HtmlUtils.htmlEscape(dto.getPhoneNumber() != null && !dto.getPhoneNumber().isBlank()
+                ? dto.getPhoneNumber() : "Not provided");
+        String details  = HtmlUtils.htmlEscape(dto.getDetails() != null && !dto.getDetails().isBlank()
+                ? dto.getDetails() : "No details provided");
+
+        return """
+                <div style="font-family: Arial, sans-serif; color: #1f2937; max-width: 600px; margin: 0 auto;">
+                  <h2 style="color: #dc2626; border-bottom: 2px solid #dc2626; padding-bottom: 8px;">
+                    🚨 Emergency Service Request
+                  </h2>
+                  <table style="width: 100%%; border-collapse: collapse; margin-top: 12px;">
+                    <tr><td style="padding: 8px; font-weight: bold; border-bottom: 1px solid #e5e7eb;">Name</td><td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">%s</td></tr>
+                    <tr><td style="padding: 8px; font-weight: bold; border-bottom: 1px solid #e5e7eb;">Email</td><td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">%s</td></tr>
+                    <tr><td style="padding: 8px; font-weight: bold; border-bottom: 1px solid #e5e7eb;">Phone</td><td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">%s</td></tr>
+                    <tr><td style="padding: 8px; font-weight: bold; border-bottom: 1px solid #e5e7eb; vertical-align: top;">Details</td><td style="padding: 8px; border-bottom: 1px solid #e5e7eb; white-space: pre-wrap;">%s</td></tr>
+                  </table>
+                  <p style="margin-top: 16px; font-size: 13px; color: #4b5563;">
+                    Reply directly to this email to respond to the customer.
+                  </p>
+                </div>
+                """.formatted(name, email, phone, details);
     }
 
     private String buildPlainTextBody(RentalRequest request) {

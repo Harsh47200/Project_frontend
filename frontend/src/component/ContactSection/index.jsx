@@ -14,65 +14,13 @@ const ContactSection = () => {
     details: ''
   });
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-  const handleRequestService = async () => {
-    setIsLoading(prev => ({ ...prev, sms: true }));
-    setMessages(prev => ({ ...prev, sms: "" }));
 
-    try {
-      // const response = await fetch('http://localhost:8080/api/contact/service-request', {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //   },
-      //   body: JSON.stringify({
-      //     phoneNumber: "+917990178938", // Your target phone
-      //     message: "Service request from website user"
-      //   })
-      // });
-
-      const response = await fetch(`${API_URL}/api/contact/service-request`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          phoneNumber: "+917990178938", // Your target phone
-          message: "Service request from website user"
-        })
-      });
-
-      const data = await response.json();
-
-      if (data.status === 'success') {
-        Swal.fire({
-          icon: 'success',
-          title: 'SMS Sent!',
-          text: 'Service request SMS sent successfully!',
-          confirmButtonText: 'OK',
-          confirmButtonColor: '#10b981',
-          timer: 3000,
-          timerProgressBar: true
-        });
-      } else {
-        Swal.fire({
-          icon: 'error',
-          title: 'SMS Failed',
-          text: 'Failed to send SMS: ' + data.message,
-          confirmButtonText: 'OK',
-          confirmButtonColor: '#ef4444'
-        });
-      }
-    } catch (error) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'Error: ' + error.message,
-        confirmButtonText: 'OK',
-        confirmButtonColor: '#ef4444'
-      });
-    } finally {
-      setIsLoading(prev => ({ ...prev, sms: false }));
-    }
+  // "Request Service Call" → open WhatsApp directly (no backend needed)
+  const handleRequestService = () => {
+    const message = "Hello, I would like to request a service call for my heavy machinery. Please contact me at your earliest convenience.";
+    const url = `https://wa.me/917990178938?text=${encodeURIComponent(message)}`;
+    const win = window.open(url, "_blank", "noopener,noreferrer");
+    if (!win) window.location.href = url;
   };
 
   const handleEmergencyHotline = () => {
@@ -81,33 +29,25 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
   const handleFormSubmit = async () => {
     // Validate required fields
+    if (!formData.name.trim()) {
+      Swal.fire({ icon: 'warning', title: 'Name Required', text: 'Please enter your name', confirmButtonText: 'OK', confirmButtonColor: '#f59e0b' });
+      return;
+    }
     if (!formData.email.trim()) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Email Required',
-        text: 'Please enter your email address',
-        confirmButtonText: 'OK',
-        confirmButtonColor: '#f59e0b'
-      });
+      Swal.fire({ icon: 'warning', title: 'Email Required', text: 'Please enter your email address', confirmButtonText: 'OK', confirmButtonColor: '#f59e0b' });
+      return;
+    }
+    if (!formData.phoneNumber.trim()) {
+      Swal.fire({ icon: 'warning', title: 'Phone Required', text: 'Please enter your phone number', confirmButtonText: 'OK', confirmButtonColor: '#f59e0b' });
       return;
     }
 
     setIsLoading(prev => ({ ...prev, email: true }));
 
     try {
-      // const response = await fetch('http://localhost:8080/api/contact/emergency-email', {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //   },
-      //   body: JSON.stringify(formData)
-      // });
-
       const response = await fetch(`${API_URL}/api/contact/emergency-email`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
       });
 
@@ -119,42 +59,24 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
         Swal.fire({
           icon: 'success',
-          title: 'Emergency Email Sent!',
+          title: '🚨 Request Sent!',
           html: `
             <div style="text-align: center;">
-              <p style="font-size: 16px; margin-bottom: 10px;">Emergency email sent successfully!</p>
+              <p style="font-size: 16px; margin-bottom: 10px;">Emergency request submitted successfully!</p>
               <div style="font-size: 24px; margin: 10px 0;">🚨📧</div>
-              <p style="font-size: 14px; color: #666;">Check your email for emergency support details and next steps.</p>
+              <p style="font-size: 14px; color: #666;">Our team will contact you as soon as possible.</p>
             </div>
           `,
           confirmButtonText: 'Got it!',
           confirmButtonColor: '#dc2626',
           timer: 5000,
-          timerProgressBar: true,
-          showClass: {
-            popup: 'animate__animated animate__fadeInDown'
-          },
-          hideClass: {
-            popup: 'animate__animated animate__fadeOutUp'
-          }
+          timerProgressBar: true
         });
       } else {
-        Swal.fire({
-          icon: 'error',
-          title: 'Email Failed',
-          text: 'Failed to send email: ' + result.message,
-          confirmButtonText: 'OK',
-          confirmButtonColor: '#ef4444'
-        });
+        Swal.fire({ icon: 'error', title: 'Failed', text: 'Failed to send request: ' + result.message, confirmButtonText: 'OK', confirmButtonColor: '#ef4444' });
       }
     } catch (error) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'Network error. Please try again.',
-        confirmButtonText: 'OK',
-        confirmButtonColor: '#ef4444'
-      });
+      Swal.fire({ icon: 'error', title: 'Network Error', text: 'Could not reach the server. Please try again.', confirmButtonText: 'OK', confirmButtonColor: '#ef4444' });
       console.error('Emergency email error:', error);
     } finally {
       setIsLoading(prev => ({ ...prev, email: false }));
@@ -242,17 +164,8 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
             <button
               className={`${scss.contact__btn} ${scss.contact__btn__primary}`}
               onClick={handleRequestService}
-              disabled={isLoading.sms}
             >
-              {isLoading.sms ? (
-                <>
-                  <span>📱</span> Sending SMS...
-                </>
-              ) : (
-                <>
-                  <span>🔧</span> Request Service Call
-                </>
-              )}
+              <span>🔧</span> Request Service Call
             </button>
             <button
               className={`${scss.contact__btn} ${scss.contact__btn__secondary}`}
@@ -261,7 +174,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
             >
               {isLoading.email ? (
                 <>
-                  <span>📧</span> Sending Email...
+                  <span>📧</span> Sending...
                 </>
               ) : (
                 <>
