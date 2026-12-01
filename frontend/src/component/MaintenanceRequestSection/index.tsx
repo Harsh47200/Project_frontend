@@ -99,6 +99,111 @@ const CustomSelect: React.FC<CustomSelectProps> = ({
   );
 };
 
+interface VillageAutocompleteProps {
+  value: string;
+  options: { id: number; name: string }[];
+  placeholder: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}
+
+const VillageAutocomplete: React.FC<VillageAutocompleteProps> = ({
+  value,
+  options,
+  placeholder,
+  disabled = false,
+  onChange,
+}) => {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = value.trim().toLowerCase();
+    if (!q) return options;
+    const matches = options.filter((o) => o.name.toLowerCase().includes(q));
+    return matches.length > 0 ? matches : options;
+  }, [options, value]);
+
+  return (
+    <div ref={containerRef} className={scss.maintenance__custom_select}>
+      <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+        <input
+          type="text"
+          className={scss.maintenance__input}
+          style={{ paddingRight: "2.25rem" }}
+          placeholder={placeholder}
+          value={value}
+          disabled={disabled}
+          onFocus={() => !disabled && setOpen(true)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            if (!disabled) setOpen(true);
+          }}
+        />
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label="Toggle village suggestions"
+          onClick={() => !disabled && setOpen((prev) => !prev)}
+          style={{
+            position: "absolute",
+            right: "0.65rem",
+            background: "transparent",
+            border: "none",
+            padding: 0,
+            display: "inline-flex",
+            cursor: disabled ? "not-allowed" : "pointer",
+          }}
+        >
+          <ChevronDown
+            size={17}
+            className={`${scss.maintenance__select_chevron} ${
+              open ? scss["maintenance__select_chevron--open"] : ""
+            }`}
+          />
+        </button>
+      </div>
+      {open && !disabled && filtered.length > 0 && (
+        <ul role="listbox" className={scss.maintenance__select_menu}>
+          {filtered.map((v) => (
+            <li
+              key={v.id}
+              role="option"
+              aria-selected={v.name === value}
+              className={`${scss.maintenance__select_option} ${
+                v.name === value ? scss["maintenance__select_option--selected"] : ""
+              }`}
+              onClick={() => {
+                onChange(v.name);
+                setOpen(false);
+              }}
+            >
+              {v.name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 interface BrandOption {
   id: number;
   name: string;
@@ -795,24 +900,17 @@ const MaintenanceRequestSection: React.FC = () => {
                 <label className={scss.maintenance__label}>
                   Village / Town <span>*</span>
                 </label>
-                <input
-                  type="text"
-                  list="village-options"
-                  className={scss.maintenance__input}
+                <VillageAutocomplete
+                  value={villageName}
+                  options={villages}
                   placeholder={
                     selectedDistrictId
                       ? "Select or type village/town"
                       : "Select district first"
                   }
-                  value={villageName}
-                  onChange={(e) => setVillageName(e.target.value)}
                   disabled={!selectedDistrictId}
+                  onChange={(val) => setVillageName(val)}
                 />
-                <datalist id="village-options">
-                  {villages.map((v) => (
-                    <option key={v.id} value={v.name} />
-                  ))}
-                </datalist>
                 {errors.village && (
                   <span className={scss.maintenance__error}>{errors.village}</span>
                 )}
