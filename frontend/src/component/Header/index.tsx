@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import {
   Menu,
   X,
@@ -12,6 +13,7 @@ import {
   Truck,
   Phone,
   ShieldCheck,
+  MapPin,
 } from "lucide-react";
 import { GiGearHammer } from "react-icons/gi";
 import scss from "./Header.module.scss";
@@ -89,8 +91,25 @@ const Header = () => {
             </div>
           </div>
 
-          {/* Actions: Language Dropdown + Sidebar Menu Button */}
+          {/* Center Info Pill (Desktop) */}
+          <div className={scss.header__info_pill}>
+            <span className={scss.header__live_dot} aria-hidden="true" />
+            <MapPin size={14} className={scss.header__info_icon} />
+            <span>Unjha, Gujarat &bull; 24/7 Live Support</span>
+          </div>
+
+          {/* Actions: Quick CTAs + Language Dropdown */}
           <div className={scss.header__actions}>
+            <a href="tel:+919824462201" className={scss.header__call_btn}>
+              <Phone size={14} />
+              <span>+91 98244 62201</span>
+            </a>
+
+            <Link href="/#maintenance" className={scss.header__cta_btn}>
+              <Wrench size={14} />
+              <span>Book Service</span>
+            </Link>
+
             <div
               ref={langRef}
               className={scss.header__lang_dropdown}
@@ -194,6 +213,29 @@ const Header = () => {
                 );
               })}
             </nav>
+
+            <div className={scss.header__sidebar_footer}>
+              <div className={scss.header__sidebar_badge}>
+                <span className={scss.header__live_dot} aria-hidden="true" />
+                <span>Unjha, Gujarat &bull; 24/7 Live Support</span>
+              </div>
+              <a
+                href="tel:+919824462201"
+                className={scss.header__sidebar_call}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                <Phone size={15} />
+                <span>Call +91 98244 62201</span>
+              </a>
+              <Link
+                href="/#maintenance"
+                className={scss.header__sidebar_cta}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                <Wrench size={15} />
+                <span>Book Service</span>
+              </Link>
+            </div>
           </aside>
         </div>
       )}
