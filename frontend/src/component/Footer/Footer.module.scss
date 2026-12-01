@@ -113,6 +113,50 @@
     }
   }
 
+  /* Floating WhatsApp button (bottom-left) */
+  &__whatsapp {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 1.25rem;
+    background: linear-gradient(135deg, #25d366, #128c7e);
+    color: #ffffff;
+    border: none;
+    border-radius: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 0 18px rgba(37, 211, 102, 0.5);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    animation: fade-in-up 0.8s ease both, float 3s ease-in-out infinite;
+    z-index: 50;
+
+    @media (max-width: 359px) {
+      bottom: 0.85rem;
+      left: 0.85rem;
+      width: 2.4rem;
+      height: 2.4rem;
+      font-size: 1.3rem;
+    }
+
+    @media (min-width: 640px) {
+      bottom: 1.5rem;
+      left: 1.5rem;
+      width: 3rem;
+      height: 3rem;
+      font-size: 1.65rem;
+    }
+
+    &:hover {
+      transform: translateY(-6px) scale(1.1);
+      box-shadow: 0 0 26px rgba(37, 211, 102, 0.85);
+    }
+  }
+
   /* Scroll to top button */
   &__scrollTop {
     position: fixed;

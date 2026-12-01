@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import scss from "./Footer.module.scss";
 import { GiGearHammer } from "react-icons/gi";
-import { FaArrowUp } from "react-icons/fa"; // up arrow icon
+import { FaArrowUp, FaWhatsapp } from "react-icons/fa"; // up arrow & whatsapp icons
 
 const Footer = () => {
   const [showScroll, setShowScroll] = useState(false);
@@ -44,6 +44,18 @@ const Footer = () => {
           </div>
         </div>
       </div>
+
+      {/* Floating WhatsApp button (bottom-left) */}
+      <a
+        href="https://wa.me/917990178938?text=Hello%20Mamta%20Engineering%20Works%2C%20I%20would%20like%20to%20inquire%20about%20machinery%20service%20or%20rental."
+        target="_blank"
+        rel="noopener noreferrer"
+        className={scss.footer__whatsapp}
+        aria-label="Chat on WhatsApp"
+        title="Chat on WhatsApp"
+      >
+        <FaWhatsapp />
+      </a>
 
       {/* Scroll to top button */}
       {showScroll && (
