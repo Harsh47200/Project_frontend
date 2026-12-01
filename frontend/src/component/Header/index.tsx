@@ -1,8 +1,17 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
+  Drawer,
+  DrawerBody,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerOverlay,
+  DrawerContent,
+  DrawerCloseButton,
+  useDisclosure,
+} from "@chakra-ui/react";
+import {
   Menu,
-  X,
   Globe,
   ChevronDown,
   Check,
@@ -21,7 +30,9 @@ import { clsx } from "@/utils/string";
 import { useLanguage, SUPPORTED_LANGUAGES } from "@/context/LanguageContext";
 
 const Header = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { isOpen, onOpen, onClose } = useDisclosure();
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+
   const [isLangOpen, setIsLangOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
   const { lang, setLang, isTranslating } = useLanguage();
@@ -33,10 +44,7 @@ const Header = () => {
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsLangOpen(false);
-        setIsMenuOpen(false);
-      }
+      if (e.key === "Escape") setIsLangOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
@@ -48,8 +56,6 @@ const Header = () => {
 
   const currentLangOption =
     SUPPORTED_LANGUAGES.find((opt) => opt.code === lang) || SUPPORTED_LANGUAGES[0];
-
-  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
   const menuItems = [
     { label: "Home", href: "/#home", icon: Home },
@@ -64,19 +70,17 @@ const Header = () => {
     <header className={scss.header}>
       <div className={scss.header__container}>
         <div className={scss.header__content}>
-          {/* Left: Sidebar Menu Button + Brand Logo */}
+          {/* Left: Sidebar Trigger + Brand Logo */}
           <div className={scss.header__brand}>
             <button
+              ref={menuBtnRef}
+              type="button"
               className={scss.header__mobile_btn}
-              onClick={toggleMenu}
-              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-              aria-expanded={isMenuOpen}
+              onClick={onOpen}
+              aria-label="Open menu"
+              aria-expanded={isOpen}
             >
-              {isMenuOpen ? (
-                <X className={clsx(scss.header__menu_icon, scss.header__menu_icon__close)} />
-              ) : (
-                <Menu className={scss.header__menu_icon} />
-              )}
+              <Menu className={scss.header__menu_icon} />
             </button>
             <div className={scss.header__logo}>
               <GiGearHammer className={scss.header__logo_icon} />
@@ -98,7 +102,7 @@ const Header = () => {
             <span>Unjha, Gujarat &bull; 24/7 Live Support</span>
           </div>
 
-          {/* Actions: Quick CTAs + Language Dropdown */}
+          {/* Right: Quick CTAs + Language Dropdown */}
           <div className={scss.header__actions}>
             <a href="tel:+919824462201" className={scss.header__call_btn}>
               <Phone size={14} />
@@ -171,32 +175,41 @@ const Header = () => {
         </div>
       </div>
 
-      {/* Slide-out Sidebar Drawer */}
-      {isMenuOpen && (
-        <div
-          className={scss.header__sidebar_backdrop}
-          onClick={() => setIsMenuOpen(false)}
-          role="presentation"
+      {/* Chakra UI Left Sidebar Drawer */}
+      <Drawer
+        isOpen={isOpen}
+        placement="left"
+        onClose={onClose}
+        finalFocusRef={menuBtnRef as React.RefObject<HTMLButtonElement>}
+      >
+        <DrawerOverlay bg="rgba(2, 6, 23, 0.72)" backdropFilter="blur(8px)" />
+        <DrawerContent
+          bgGradient="linear(to-b, #0f172a, #1e293b)"
+          color="#f8fafc"
+          borderRight="1px solid rgba(250, 204, 21, 0.3)"
+          w="100%"
+          maxW={{ base: "85vw", sm: "300px" }}
         >
-          <aside
-            className={scss.header__sidebar}
-            onClick={(e) => e.stopPropagation()}
-            aria-label="Site navigation"
+          <DrawerCloseButton
+            color="#facc15"
+            border="1px solid rgba(148, 163, 184, 0.3)"
+            borderRadius="md"
+            top="14px"
+            right="14px"
+            _hover={{ borderColor: "#facc15", bg: "rgba(30, 41, 59, 0.9)" }}
+          />
+          <DrawerHeader
+            borderBottomWidth="1px"
+            borderColor="rgba(148, 163, 184, 0.2)"
+            fontSize="1.05rem"
+            fontWeight="800"
+            py="1rem"
           >
-            <div className={scss.header__sidebar_header}>
-              <span className={scss.header__sidebar_title}>
-                Mamta<span>Engineering</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsMenuOpen(false)}
-                className={scss.header__sidebar_close}
-                aria-label="Close sidebar"
-              >
-                <X size={22} />
-              </button>
-            </div>
-            <nav className={scss.header__sidebar_nav}>
+            Mamta<span style={{ color: "#facc15" }}>Engineering</span>
+          </DrawerHeader>
+
+          <DrawerBody px={{ base: "0.85rem", sm: "1rem" }} py="1rem" overflowY="auto">
+            <nav className={scss.header__sidebar_nav} aria-label="Site navigation">
               {menuItems.map((item, index) => {
                 const Icon = item.icon;
                 return (
@@ -204,7 +217,7 @@ const Header = () => {
                     key={item.label}
                     href={item.href}
                     className={scss.header__sidebar_link}
-                    onClick={() => setIsMenuOpen(false)}
+                    onClick={onClose}
                     style={{ animationDelay: `${index * 0.05}s` }}
                   >
                     <Icon size={18} className={scss.header__sidebar_icon} />
@@ -213,32 +226,24 @@ const Header = () => {
                 );
               })}
             </nav>
+          </DrawerBody>
 
-            <div className={scss.header__sidebar_footer}>
+          <DrawerFooter
+            display="block"
+            px="1rem"
+            py="1rem"
+            borderTopWidth="1px"
+            borderColor="rgba(148, 163, 184, 0.2)"
+          >
+            <div className={scss.header__sidebar_footer} style={{ marginTop: 0, paddingTop: 0, borderTop: "none" }}>
               <div className={scss.header__sidebar_badge}>
                 <span className={scss.header__live_dot} aria-hidden="true" />
                 <span>Unjha, Gujarat &bull; 24/7 Live Support</span>
               </div>
-              <a
-                href="tel:+919824462201"
-                className={scss.header__sidebar_call}
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <Phone size={15} />
-                <span>Call +91 98244 62201</span>
-              </a>
-              <Link
-                href="/#maintenance"
-                className={scss.header__sidebar_cta}
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <Wrench size={15} />
-                <span>Book Service</span>
-              </Link>
             </div>
-          </aside>
-        </div>
-      )}
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
     </header>
   );
 };
