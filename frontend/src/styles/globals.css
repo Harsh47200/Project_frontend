@@ -9,5 +9,31 @@ body {
   overflow-x: clip;
 }
 
+/* Modern sleek scrollbars across page & inner containers */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(250, 204, 21, 0.45) #0f172a;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+  border: 1px solid #0f172a;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(250, 204, 21, 0.75);
+}
+
 
 

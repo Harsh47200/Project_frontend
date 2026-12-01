@@ -8,6 +8,7 @@ import TestimonialsSection from "@/component/TestimonialsSection";
 import ContactSection from "@/component/ContactSection";
 import Footer from "@/component/Footer";
 import JCBRentSection from "@/component/RentJcbSection";
+import MaintenanceRequestSection from "@/component/MaintenanceRequestSection";
 import RentalNoticeModal from "@/component/RentalNoticeModal";
 
 export default function Home() {
@@ -18,6 +19,7 @@ export default function Home() {
       <HeroSection />
       <DescriptionSection />
       <ServicesSection />
+      <MaintenanceRequestSection />
       <AboutSection />
       <JCBRentSection />
       <LocationSection />

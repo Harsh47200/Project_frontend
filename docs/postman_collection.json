@@ -1,0 +1,72 @@
+{
+  "info": {
+    "name": "Mamta Engineering - Maintenance Module API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "adminKey", "value": "mamta-admin-2026" }
+  ],
+  "item": [
+    {
+      "name": "Public - Get Brands",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/brands" }
+    },
+    {
+      "name": "Public - Get Models by Brand",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/models?brandId=1" }
+    },
+    {
+      "name": "Public - Get Service Types by Brand",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/service-types?brandId=1" }
+    },
+    {
+      "name": "Public - Get States",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/locations/states" }
+    },
+    {
+      "name": "Public - Track Request",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/maintenance-requests/MR-2026-000001" }
+    },
+    {
+      "name": "Admin - Dashboard Stats",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "X-Admin-Key", "value": "{{adminKey}}" }],
+        "url": "{{baseUrl}}/api/admin/maintenance-requests/stats"
+      }
+    },
+    {
+      "name": "Admin - List Requests",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "X-Admin-Key", "value": "{{adminKey}}" }],
+        "url": "{{baseUrl}}/api/admin/maintenance-requests?page=0&size=15"
+      }
+    },
+    {
+      "name": "Admin - Update Status",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "X-Admin-Key", "value": "{{adminKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\":\"SCHEDULED\",\"note\":\"Engineer dispatched\",\"changedBy\":\"ADMIN\"}"
+        },
+        "url": "{{baseUrl}}/api/admin/maintenance-requests/1/status"
+      }
+    },
+    {
+      "name": "Admin - Export CSV",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "X-Admin-Key", "value": "{{adminKey}}" }],
+        "url": "{{baseUrl}}/api/admin/maintenance-requests/export"
+      }
+    }
+  ]
+}
+

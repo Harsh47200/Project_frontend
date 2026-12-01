@@ -1,12 +1,15 @@
 .footer {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: linear-gradient(90deg, #0f172a, #1e293b);
   color: #f9fafb;
-  padding: 2rem 0;
+  padding: 1.5rem 0;
   position: relative;
   overflow: hidden;
 
   @media (max-width: 359px) {
-    padding: 1.5rem 0;
+    padding: 1.25rem 0;
   }
 
   &__container {
@@ -45,7 +48,10 @@
   &__brand {
     display: flex;
     align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
     gap: 0.75rem;
+    max-width: 100%;
     animation: slide-up 0.8s ease-out;
   }
 

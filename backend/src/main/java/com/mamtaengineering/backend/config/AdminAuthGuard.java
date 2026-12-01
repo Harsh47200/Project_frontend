@@ -1,0 +1,89 @@
+package com.mamtaengineering.backend.config;
+
+import com.mamtaengineering.backend.entity.AppUser;
+import com.mamtaengineering.backend.repository.AppUserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Component
+public class AdminAuthGuard {
+
+    private static final long SESSION_TTL_SECONDS = 12 * 3600; // 12 hours
+
+    private record SessionInfo(Long userId, String username, String role, Instant expiresAt) {}
+
+    private final Map<String, SessionInfo> sessions = new ConcurrentHashMap<>();
+    private final AppUserRepository userRepository;
+
+    public AdminAuthGuard(AppUserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    public String authenticate(String username, String password) {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Username and password are required");
+        }
+        AppUser user = userRepository.findActiveByUsernameNative(username.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+
+        String inputHash = sha256Hex(password);
+        boolean matches = MessageDigest.isEqual(
+                inputHash.getBytes(StandardCharsets.UTF_8),
+                user.getPasswordHash().trim().toLowerCase().getBytes(StandardCharsets.UTF_8)
+        );
+        if (!matches) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+        }
+        if (!"ADMIN".equalsIgnoreCase(user.getRole())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin role required");
+        }
+
+        String token = UUID.randomUUID().toString();
+        sessions.put(token, new SessionInfo(
+                user.getId(), user.getUsername(), user.getRole(), Instant.now().plusSeconds(SESSION_TTL_SECONDS)
+        ));
+        return token;
+    }
+
+    public Long verify(String token) {
+        if (token == null || token.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Admin session token is required");
+        }
+        String cleanToken = token.replaceFirst("^Bearer\\s+", "").trim();
+        SessionInfo info = sessions.get(cleanToken);
+        if (info == null || info.expiresAt().isBefore(Instant.now())) {
+            sessions.remove(cleanToken);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expired or invalid. Please log in again.");
+        }
+        return info.userId();
+    }
+
+    public void logout(String token) {
+        if (token != null && !token.isBlank()) {
+            sessions.remove(token.replaceFirst("^Bearer\\s+", "").trim());
+        }
+    }
+
+    public static String sha256Hex(String raw) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(raw.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+    }
+}

@@ -23,6 +23,7 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: "ta", short: "தமி", label: "தமிழ் (Tamil)" },
   { code: "te", short: "తె", label: "తెలుగు (Telugu)" },
   { code: "kn", short: "ಕ", label: "ಕನ್ನಡ (Kannada)" },
+  { code: "gom", short: "कों", label: "कोंकणी (Konkani)" },
   { code: "bn", short: "বাং", label: "বাংলা (Bengali)" },
   { code: "es", short: "ES", label: "Español (Spanish)" },
   { code: "fr", short: "FR", label: "Français (French)" },

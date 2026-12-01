@@ -1,5 +1,18 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Menu, X, Globe, ChevronDown, Check, Loader2 } from "lucide-react";
+import {
+  Menu,
+  X,
+  Globe,
+  ChevronDown,
+  Check,
+  Loader2,
+  Home,
+  Settings,
+  Wrench,
+  Truck,
+  Phone,
+  ShieldCheck,
+} from "lucide-react";
 import { GiGearHammer } from "react-icons/gi";
 import scss from "./Header.module.scss";
 import { clsx } from "@/utils/string";
@@ -18,7 +31,10 @@ const Header = () => {
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsLangOpen(false);
+      if (e.key === "Escape") {
+        setIsLangOpen(false);
+        setIsMenuOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
@@ -33,14 +49,33 @@ const Header = () => {
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
-  const menuItems = ["Home", "Services", "About", "Reviews", "RentJcb", "Contact"];
+  const menuItems = [
+    { label: "Home", href: "/#home", icon: Home },
+    { label: "Services", href: "/#services", icon: Settings },
+    { label: "Service Request", href: "/#maintenance", icon: Wrench },
+    { label: "RentJcb", href: "/#rentjcb", icon: Truck },
+    { label: "Contact", href: "/#contact", icon: Phone },
+    { label: "Admin", href: "/admin/maintenance", icon: ShieldCheck },
+  ];
 
   return (
     <header className={scss.header}>
       <div className={scss.header__container}>
         <div className={scss.header__content}>
-          {/* Brand Logo */}
+          {/* Left: Sidebar Menu Button + Brand Logo */}
           <div className={scss.header__brand}>
+            <button
+              className={scss.header__mobile_btn}
+              onClick={toggleMenu}
+              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMenuOpen}
+            >
+              {isMenuOpen ? (
+                <X className={clsx(scss.header__menu_icon, scss.header__menu_icon__close)} />
+              ) : (
+                <Menu className={scss.header__menu_icon} />
+              )}
+            </button>
             <div className={scss.header__logo}>
               <GiGearHammer className={scss.header__logo_icon} />
             </div>
@@ -54,21 +89,7 @@ const Header = () => {
             </div>
           </div>
 
-          {/* Desktop Navigation */}
-          <nav className={scss.header__nav}>
-            {menuItems.map((item, index) => (
-              <a
-                key={item}
-                href={`#${item.toLowerCase()}`}
-                className={scss.header__nav_link}
-                style={{ animationDelay: `${index * 0.1}s` }}
-              >
-                {item}
-              </a>
-            ))}
-          </nav>
-
-          {/* Actions: Language Dropdown + Mobile Menu Button */}
+          {/* Actions: Language Dropdown + Sidebar Menu Button */}
           <div className={scss.header__actions}>
             <div
               ref={langRef}
@@ -127,40 +148,55 @@ const Header = () => {
                 </ul>
               )}
             </div>
-
-            <button
-              className={scss.header__mobile_btn}
-              onClick={toggleMenu}
-              aria-label="Toggle navigation menu"
-            >
-              {isMenuOpen ? (
-                <X className={clsx(scss.header__menu_icon, scss.header__menu_icon__close)} />
-              ) : (
-                <Menu className={scss.header__menu_icon} />
-              )}
-            </button>
           </div>
         </div>
-
-        {/* Mobile Navigation */}
-        {isMenuOpen && (
-          <nav className={scss.header__mobile_nav}>
-            <div className={scss.header__mobile_nav_content}>
-              {menuItems.map((item, index) => (
-                <a
-                  key={item}
-                  href={`#${item.toLowerCase()}`}
-                  className={scss.header__mobile_nav_link}
-                  onClick={() => setIsMenuOpen(false)}
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                >
-                  {item}
-                </a>
-              ))}
-            </div>
-          </nav>
-        )}
       </div>
+
+      {/* Slide-out Sidebar Drawer */}
+      {isMenuOpen && (
+        <div
+          className={scss.header__sidebar_backdrop}
+          onClick={() => setIsMenuOpen(false)}
+          role="presentation"
+        >
+          <aside
+            className={scss.header__sidebar}
+            onClick={(e) => e.stopPropagation()}
+            aria-label="Site navigation"
+          >
+            <div className={scss.header__sidebar_header}>
+              <span className={scss.header__sidebar_title}>
+                Mamta<span>Engineering</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsMenuOpen(false)}
+                className={scss.header__sidebar_close}
+                aria-label="Close sidebar"
+              >
+                <X size={22} />
+              </button>
+            </div>
+            <nav className={scss.header__sidebar_nav}>
+              {menuItems.map((item, index) => {
+                const Icon = item.icon;
+                return (
+                  <a
+                    key={item.label}
+                    href={item.href}
+                    className={scss.header__sidebar_link}
+                    onClick={() => setIsMenuOpen(false)}
+                    style={{ animationDelay: `${index * 0.05}s` }}
+                  >
+                    <Icon size={18} className={scss.header__sidebar_icon} />
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </nav>
+          </aside>
+        </div>
+      )}
     </header>
   );
 };
