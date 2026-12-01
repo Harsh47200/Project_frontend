@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Download, Trash2, Eye, Plus, LogOut, Wrench, ArrowLeft, ChevronDown } from "lucide-react";
 import Swal from "sweetalert2";
 import scss from "./AdminMaintenance.module.scss";
@@ -1083,7 +1084,14 @@ const AdminMaintenance: React.FC = () => {
                       rel="noreferrer"
                       className={scss.admin__photo_thumb}
                     >
-                      <img src={`${apiUrl}${img.url}`} alt={img.fileName} />
+                      <Image
+                        src={`${apiUrl}${img.url}`}
+                        alt={img.fileName}
+                        width={88}
+                        height={88}
+                        unoptimized
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
                     </a>
                   ))}
                 </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import {
   Wrench,
   Search,
@@ -863,7 +864,14 @@ const MaintenanceRequestSection: React.FC = () => {
                 <div className={scss.maintenance__previews}>
                   {previews.map((src, idx) => (
                     <div key={src} className={scss.maintenance__preview_item}>
-                      <img src={src} alt={`Upload ${idx + 1}`} />
+                      <Image
+                        src={src}
+                        alt={`Upload ${idx + 1}`}
+                        width={88}
+                        height={88}
+                        unoptimized
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
                       <button
                         type="button"
                         onClick={() => removeFile(idx)}
