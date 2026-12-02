@@ -1,7 +1,7 @@
 package com.mamtaengineering.backend.config;
 
-import com.mamtaengineering.backend.entity.AppUser;
-import com.mamtaengineering.backend.repository.AppUserRepository;
+import com.mamtaengineering.backend.entity.User;
+import com.mamtaengineering.backend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,12 +19,13 @@ public class AdminAuthGuard {
 
     private static final long SESSION_TTL_SECONDS = 12 * 3600; // 12 hours
 
-    private record SessionInfo(Long userId, String username, String role, Instant expiresAt) {}
+    private record SessionInfo(Long userId, String username, String role, Instant expiresAt) {
+    }
 
     private final Map<String, SessionInfo> sessions = new ConcurrentHashMap<>();
-    private final AppUserRepository userRepository;
+    private final UserRepository userRepository;
 
-    public AdminAuthGuard(AppUserRepository userRepository) {
+    public AdminAuthGuard(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
@@ -32,14 +33,14 @@ public class AdminAuthGuard {
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Username and password are required");
         }
-        AppUser user = userRepository.findActiveByUsernameNative(username.trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+        User user = userRepository.findActiveByUsernameNative(username.trim())
+                .orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
 
         String inputHash = sha256Hex(password);
         boolean matches = MessageDigest.isEqual(
                 inputHash.getBytes(StandardCharsets.UTF_8),
-                user.getPasswordHash().trim().toLowerCase().getBytes(StandardCharsets.UTF_8)
-        );
+                user.getPasswordHash().trim().toLowerCase().getBytes(StandardCharsets.UTF_8));
         if (!matches) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
         }
@@ -49,8 +50,7 @@ public class AdminAuthGuard {
 
         String token = UUID.randomUUID().toString();
         sessions.put(token, new SessionInfo(
-                user.getId(), user.getUsername(), user.getRole(), Instant.now().plusSeconds(SESSION_TTL_SECONDS)
-        ));
+                user.getId(), user.getUsername(), user.getRole(), Instant.now().plusSeconds(SESSION_TTL_SECONDS)));
         return token;
     }
 
@@ -62,7 +62,8 @@ public class AdminAuthGuard {
         SessionInfo info = sessions.get(cleanToken);
         if (info == null || info.expiresAt().isBefore(Instant.now())) {
             sessions.remove(cleanToken);
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expired or invalid. Please log in again.");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                    "Session expired or invalid. Please log in again.");
         }
         return info.userId();
     }
