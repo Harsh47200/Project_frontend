@@ -242,6 +242,7 @@ interface TrackResult {
   village: string;
   createdAt: string;
   services: { id: number; name: string; category: string }[];
+  images?: { id: number; fileName: string; url: string }[];
   history: {
     oldStatus: string | null;
     newStatus: string;
@@ -254,6 +255,50 @@ interface TrackResult {
 const MAX_IMAGES = 3;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+async function compressImage(file: File): Promise<File> {
+  if (file.size <= 350 * 1024) return file;
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const maxDim = 1280;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const scale = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob || blob.size >= file.size) {
+            resolve(file);
+            return;
+          }
+          const compressedName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+          resolve(new File([blob], compressedName, { type: "image/jpeg" }));
+        },
+        "image/jpeg",
+        0.8
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
 
 const MaintenanceRequestSection: React.FC = () => {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -284,6 +329,9 @@ const MaintenanceRequestSection: React.FC = () => {
   const [stateName, setStateName] = useState("");
   const [districtName, setDistrictName] = useState("");
   const [villageName, setVillageName] = useState("");
+  const [pinCode, setPinCode] = useState("");
+  const [pinStatus, setPinStatus] = useState("");
+  const pinPendingRef = useRef<{ district: string; village: string; postOffices: string[] } | null>(null);
   const [preferredDate, setPreferredDate] = useState("");
   const [description, setDescription] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
@@ -361,8 +409,10 @@ const MaintenanceRequestSection: React.FC = () => {
   // Cascading districts
   useEffect(() => {
     setSelectedDistrictId("");
-    setDistrictName("");
-    setVillageName("");
+    if (!pinPendingRef.current) {
+      setDistrictName("");
+      setVillageName("");
+    }
     setVillages([]);
     if (!selectedStateId) {
       setDistricts([]);
@@ -370,22 +420,107 @@ const MaintenanceRequestSection: React.FC = () => {
     }
     fetch(`${apiUrl}/api/locations/districts?stateId=${selectedStateId}`)
       .then((r) => (r.ok ? r.json() : []))
-      .then((data) => setDistricts(Array.isArray(data) ? data : []))
+      .then((data: LocationOption[]) => {
+        const list = Array.isArray(data) ? data : [];
+        setDistricts(list);
+        if (pinPendingRef.current) {
+          const targetDist = pinPendingRef.current.district.toLowerCase();
+          const matched = list.find(
+            (d) =>
+              d.name.toLowerCase() === targetDist ||
+              d.name.toLowerCase().includes(targetDist) ||
+              targetDist.includes(d.name.toLowerCase())
+          );
+          if (matched) {
+            setSelectedDistrictId(String(matched.id));
+            setDistrictName(matched.name);
+          } else {
+            setDistrictName(pinPendingRef.current.district);
+            setVillageName(pinPendingRef.current.village);
+            setVillages(
+              pinPendingRef.current.postOffices.map((name, idx) => ({ id: 90000 + idx, name }))
+            );
+            pinPendingRef.current = null;
+          }
+        }
+      })
       .catch(() => setDistricts([]));
   }, [apiUrl, selectedStateId]);
 
   // Cascading villages
   useEffect(() => {
-    setVillageName("");
+    if (!pinPendingRef.current) {
+      setVillageName("");
+    }
     if (!selectedDistrictId) {
       setVillages([]);
       return;
     }
     fetch(`${apiUrl}/api/locations/villages?districtId=${selectedDistrictId}`)
       .then((r) => (r.ok ? r.json() : []))
-      .then((data) => setVillages(Array.isArray(data) ? data : []))
+      .then((data: LocationOption[]) => {
+        const dbList = Array.isArray(data) ? data : [];
+        if (pinPendingRef.current) {
+          const pending = pinPendingRef.current;
+          const existing = new Set(dbList.map((v) => v.name.toLowerCase()));
+          const merged = [
+            ...dbList,
+            ...pending.postOffices
+              .filter((name) => !existing.has(name.toLowerCase()))
+              .map((name, idx) => ({ id: 90000 + idx, name })),
+          ];
+          setVillages(merged);
+          setVillageName(pending.village);
+          pinPendingRef.current = null;
+        } else {
+          setVillages(dbList);
+        }
+      })
       .catch(() => setVillages([]));
   }, [apiUrl, selectedDistrictId]);
+
+  const handlePinChange = async (raw: string) => {
+    const clean = raw.replace(/\D/g, "").slice(0, 6);
+    setPinCode(clean);
+    if (clean.length < 6) {
+      setPinStatus("");
+      return;
+    }
+    setPinStatus("Looking up PIN...");
+    try {
+      const res = await fetch(`https://api.postalpincode.in/pincode/${clean}`);
+      const json = await res.json();
+      const entry = Array.isArray(json) ? json[0] : null;
+      const postOffices: { Name: string; District: string; State: string }[] =
+        entry?.Status === "Success" && Array.isArray(entry.PostOffice) ? entry.PostOffice : [];
+      if (postOffices.length === 0) {
+        setPinStatus("PIN not found — select manually.");
+        return;
+      }
+      const first = postOffices[0];
+      const poNames = Array.from(new Set(postOffices.map((p) => p.Name)));
+      const matchedState = states.find(
+        (s) => s.name.toLowerCase() === first.State.toLowerCase()
+      );
+      if (matchedState) {
+        pinPendingRef.current = {
+          district: first.District,
+          village: first.Name,
+          postOffices: poNames,
+        };
+        setSelectedStateId(String(matchedState.id));
+        setStateName(matchedState.name);
+      } else {
+        setStateName(first.State);
+        setDistrictName(first.District);
+        setVillageName(first.Name);
+        setVillages(poNames.map((name, idx) => ({ id: 90000 + idx, name })));
+      }
+      setPinStatus(`Matched: ${first.District}, ${first.State}`);
+    } catch {
+      setPinStatus("PIN lookup unavailable — select manually.");
+    }
+  };
 
   const filteredServices = useMemo(() => {
     const q = serviceSearch.trim().toLowerCase();
@@ -402,7 +537,7 @@ const MaintenanceRequestSection: React.FC = () => {
     );
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const chosen = Array.from(e.target.files || []);
     if (!chosen.length) return;
 
@@ -431,8 +566,9 @@ const MaintenanceRequestSection: React.FC = () => {
         }));
         continue;
       }
-      nextFiles.push(file);
-      nextPreviews.push(URL.createObjectURL(file));
+      const optimized = await compressImage(file);
+      nextFiles.push(optimized);
+      nextPreviews.push(URL.createObjectURL(optimized));
       setErrors((prev) => {
         const copy = { ...prev };
         delete copy.images;
@@ -490,6 +626,9 @@ const MaintenanceRequestSection: React.FC = () => {
     setSelectedDistrictId("");
     setDistrictName("");
     setVillageName("");
+    setPinCode("");
+    setPinStatus("");
+    pinPendingRef.current = null;
     setPreferredDate("");
     setDescription("");
     setWebsite("");
@@ -859,6 +998,26 @@ const MaintenanceRequestSection: React.FC = () => {
 
               <div className={scss.maintenance__field}>
                 <label className={scss.maintenance__label}>
+                  PIN Code (Auto-fill Location)
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className={scss.maintenance__input}
+                  placeholder="6-digit PIN (Optional)"
+                  maxLength={6}
+                  value={pinCode}
+                  onChange={(e) => handlePinChange(e.target.value)}
+                />
+                {pinStatus && (
+                  <span style={{ fontSize: "0.76rem", color: "#facc15" }}>
+                    {pinStatus}
+                  </span>
+                )}
+              </div>
+
+              <div className={scss.maintenance__field}>
+                <label className={scss.maintenance__label}>
                   State <span>*</span>
                 </label>
                 <CustomSelect
@@ -1180,6 +1339,39 @@ const MaintenanceRequestSection: React.FC = () => {
                                   {s.name}
                                 </span>
                               ))}
+                            </div>
+                          )}
+
+                          {item.images && item.images.length > 0 && (
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.55rem", marginTop: "0.85rem" }}>
+                              {item.images.map((img) => {
+                                const imgSrc = img.url.startsWith("http") ? img.url : `${apiUrl}${img.url}`;
+                                return (
+                                  <a
+                                    key={img.id}
+                                    href={imgSrc}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    style={{
+                                      display: "block",
+                                      width: 72,
+                                      height: 72,
+                                      borderRadius: 8,
+                                      overflow: "hidden",
+                                      border: "1px solid rgba(250, 204, 21, 0.35)",
+                                    }}
+                                  >
+                                    <Image
+                                      src={imgSrc}
+                                      alt={img.fileName}
+                                      width={72}
+                                      height={72}
+                                      unoptimized
+                                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                    />
+                                  </a>
+                                );
+                              })}
                             </div>
                           )}
 

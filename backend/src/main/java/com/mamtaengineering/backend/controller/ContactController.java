@@ -1,5 +1,6 @@
 package com.mamtaengineering.backend.controller;
 
+import com.mamtaengineering.backend.config.AdminAuthGuard;
 import com.mamtaengineering.backend.dto.EmergencyContactDto;
 import com.mamtaengineering.backend.dto.RentRequestDto;
 import com.mamtaengineering.backend.entity.RentalRequest;
@@ -20,11 +21,14 @@ public class ContactController {
 
     private final RentalRequestService rentalRequestService;
     private final ResendEmailService resendEmailService;
+    private final AdminAuthGuard adminAuthGuard;
 
     public ContactController(RentalRequestService rentalRequestService,
-                             ResendEmailService resendEmailService) {
+                             ResendEmailService resendEmailService,
+                             AdminAuthGuard adminAuthGuard) {
         this.rentalRequestService = rentalRequestService;
         this.resendEmailService = resendEmailService;
+        this.adminAuthGuard = adminAuthGuard;
     }
 
     @GetMapping("/health")
@@ -43,8 +47,10 @@ public class ContactController {
         ));
     }
 
-    @GetMapping("/contact/rent-requests")
-    public List<RentalRequest> listRentRequests() {
+    @GetMapping({"/contact/rent-requests", "/admin/rent-requests"})
+    public List<RentalRequest> listRentRequests(
+            @RequestHeader(value = "X-Admin-Token", required = false) String adminToken) {
+        adminAuthGuard.verify(adminToken);
         return rentalRequestService.getAllRequests();
     }
 

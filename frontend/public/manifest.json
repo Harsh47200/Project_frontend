@@ -1,0 +1,17 @@
+{
+  "name": "Mamta Engineering Works",
+  "short_name": "Mamta Eng",
+  "description": "JCB & Hitachi Heavy Machinery Service, Maintenance & Equipment Rental",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#facc15",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
+

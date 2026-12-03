@@ -1,7 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Download, Trash2, Eye, Plus, LogOut, Wrench, ArrowLeft, ChevronDown } from "lucide-react";
+import {
+  Drawer,
+  DrawerBody,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerOverlay,
+  DrawerContent,
+  DrawerCloseButton,
+} from "@chakra-ui/react";
+import { Download, Trash2, Eye, Plus, LogOut, Wrench, ArrowLeft, ChevronDown, MessageCircle, Printer, BellRing } from "lucide-react";
 import Swal from "sweetalert2";
 import scss from "./AdminMaintenance.module.scss";
 
@@ -136,6 +145,20 @@ interface AdminUserItem {
   createdAt: string;
 }
 
+interface RentalInquiryItem {
+  id: number;
+  name: string;
+  email: string;
+  mobile: string;
+  equipmentType: string;
+  state: string;
+  district: string;
+  village: string;
+  rentTime: string;
+  rate: number;
+  createdAt: string;
+}
+
 const STATUSES = ["NEW", "CONTACTED", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED"];
 
 const AdminMaintenance: React.FC = () => {
@@ -147,9 +170,10 @@ const AdminMaintenance: React.FC = () => {
   const [authenticated, setAuthenticated] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  const [tab, setTab] = useState<"requests" | "catalog" | "users">("requests");
+  const [tab, setTab] = useState<"requests" | "rentals" | "followup" | "catalog" | "users">("requests");
   const [stats, setStats] = useState<StatsResponse | null>(null);
   const [requests, setRequests] = useState<MaintenanceItem[]>([]);
+  const [rentals, setRentals] = useState<RentalInquiryItem[]>([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -196,13 +220,14 @@ const AdminMaintenance: React.FC = () => {
       if (filterState) params.set("state", filterState);
       if (search.trim()) params.set("search", search.trim());
 
-      const [statsRes, listRes, bRes, mRes, sRes, uRes] = await Promise.all([
+      const [statsRes, listRes, bRes, mRes, sRes, uRes, rRes] = await Promise.all([
         fetch(`${apiUrl}/api/admin/maintenance-requests/stats`, { headers: headers(false) }),
         fetch(`${apiUrl}/api/admin/maintenance-requests?${params.toString()}`, { headers: headers(false) }),
         fetch(`${apiUrl}/api/admin/brands`, { headers: headers(false) }),
         fetch(`${apiUrl}/api/admin/models`, { headers: headers(false) }),
         fetch(`${apiUrl}/api/admin/service-types`, { headers: headers(false) }),
         fetch(`${apiUrl}/api/admin/users`, { headers: headers(false) }),
+        fetch(`${apiUrl}/api/admin/rent-requests`, { headers: headers(false) }),
       ]);
 
       if (statsRes.status === 401 || statsRes.status === 403) {
@@ -213,13 +238,14 @@ const AdminMaintenance: React.FC = () => {
         return;
       }
 
-      const [statsData, listData, bData, mData, sData, uData] = await Promise.all([
+      const [statsData, listData, bData, mData, sData, uData, rData] = await Promise.all([
         statsRes.json(),
         listRes.json(),
         bRes.json(),
         mRes.json(),
         sRes.json(),
         uRes.json(),
+        rRes.ok ? rRes.json() : [],
       ]);
 
       setStats(statsData);
@@ -229,6 +255,7 @@ const AdminMaintenance: React.FC = () => {
       setModels(Array.isArray(mData) ? mData : []);
       setServices(Array.isArray(sData) ? sData : []);
       setUsers(Array.isArray(uData) ? uData : []);
+      setRentals(Array.isArray(rData) ? rData : []);
       setAuthenticated(true);
       setAuthError("");
     } catch {
@@ -321,6 +348,109 @@ const AdminMaintenance: React.FC = () => {
       Swal.fire({ icon: "success", title: "Notes Saved", timer: 1400, showConfirmButton: false });
       loadAll();
     }
+  };
+
+  const escapeHtml = (val?: string | number | null) =>
+    String(val ?? "N/A")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const handlePrintJobCard = (item: MaintenanceItem) => {
+    const servicesHtml = item.services
+      .map(
+        (s) =>
+          `<li style="margin:4px 0;"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid #111;margin-right:8px;vertical-align:middle;"></span>${escapeHtml(s.name)} <small style="color:#555;">(${escapeHtml(s.category)})</small></li>`
+      )
+      .join("");
+
+    const html = `
+      <!doctype html>
+      <html>
+        <head>
+          <title>Job Card - ${escapeHtml(item.requestNo)}</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #111827; padding: 28px; max-width: 760px; margin: 0 auto; }
+            h1 { margin: 0; font-size: 20px; }
+            .sub { color: #4b5563; font-size: 13px; margin-bottom: 16px; }
+            .box { border: 1px solid #d1d5db; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; }
+            .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; font-size: 13px; }
+            ul { list-style: none; padding: 0; margin: 6px 0 0; font-size: 13px; }
+            .sig { display: flex; justify-content: space-between; margin-top: 40px; font-size: 12px; color: #374151; }
+          </style>
+        </head>
+        <body>
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #f59e0b;padding-bottom:10px;margin-bottom:16px;">
+            <div>
+              <h1>Mamta Engineering Works — Technician Job Card</h1>
+              <div class="sub">Near Bus Station, Highway Road, Unjha, Gujarat &bull; +91 98244 62201</div>
+            </div>
+            <div style="text-align:right;">
+              <strong style="font-size:16px;">${escapeHtml(item.requestNo)}</strong><br/>
+              <small>${new Date(item.createdAt).toLocaleDateString()}</small>
+            </div>
+          </div>
+          <div class="box">
+            <strong>Customer &amp; Location</strong>
+            <div class="grid" style="margin-top:8px;">
+              <div><b>Customer:</b> ${escapeHtml(item.customerName)}</div>
+              <div><b>Mobile:</b> ${escapeHtml(item.mobile)}</div>
+              <div><b>Location:</b> ${escapeHtml(item.village)}, ${escapeHtml(item.district)}, ${escapeHtml(item.state)}</div>
+              <div><b>Preferred Date:</b> ${escapeHtml(item.preferredDate || "Flexible")}</div>
+            </div>
+          </div>
+          <div class="box">
+            <strong>Machine Details</strong>
+            <div class="grid" style="margin-top:8px;">
+              <div><b>Brand:</b> ${escapeHtml(item.brandName)}</div>
+              <div><b>Model:</b> ${escapeHtml(item.modelName)} (${escapeHtml(item.modelYear)})</div>
+              <div><b>Serial / Reg No:</b> ${escapeHtml(item.serialNo)}</div>
+              <div><b>Technician:</b> ${escapeHtml(item.assignedTo || "Unassigned")}</div>
+            </div>
+          </div>
+          <div class="box">
+            <strong>Requested Service Checklist (${item.services.length})</strong>
+            <ul>${servicesHtml}</ul>
+            ${item.description ? `<p style="margin-top:10px;font-size:13px;"><b>Problem Details:</b> ${escapeHtml(item.description)}</p>` : ""}
+          </div>
+          <div class="box">
+            <strong>Technician Remarks / Notes</strong>
+            <p style="min-height:48px;font-size:13px;">${escapeHtml(item.adminNotes || "")}</p>
+          </div>
+          <div class="sig">
+            <div>Technician Signature: ______________________</div>
+            <div>Customer Signature: ______________________</div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!doc || !iframe.contentWindow) {
+      document.body.removeChild(iframe);
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    const cleanup = () => {
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    };
+    iframe.contentWindow.onafterprint = cleanup;
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    setTimeout(cleanup, 60000);
   };
 
   const handleDelete = async (id: number) => {
@@ -555,6 +685,21 @@ const AdminMaintenance: React.FC = () => {
           </button>
           <button
             type="button"
+            className={`${scss.admin__tab} ${tab === "rentals" ? scss["admin__tab--active"] : ""}`}
+            onClick={() => setTab("rentals")}
+          >
+            Rental Inquiries ({rentals.length})
+          </button>
+          <button
+            type="button"
+            className={`${scss.admin__tab} ${tab === "followup" ? scss["admin__tab--active"] : ""}`}
+            onClick={() => setTab("followup")}
+          >
+            <BellRing size={14} style={{ display: "inline", marginRight: 5 }} />
+            Due for Service
+          </button>
+          <button
+            type="button"
             className={`${scss.admin__tab} ${tab === "catalog" ? scss["admin__tab--active"] : ""}`}
             onClick={() => setTab("catalog")}
           >
@@ -741,6 +886,129 @@ const AdminMaintenance: React.FC = () => {
               >
                 Next
               </button>
+            </div>
+          </div>
+        ) : tab === "rentals" ? (
+          <div className={scss.admin__card}>
+            <h2 style={{ fontWeight: 700, marginBottom: "0.85rem", color: "#facc15" }}>
+              Equipment Rental Inquiries
+            </h2>
+            <div className={scss.admin__table_wrap}>
+              <table className={scss.admin__table}>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Mobile</th>
+                    <th>Email</th>
+                    <th>Equipment</th>
+                    <th>Duration</th>
+                    <th>Rate (₹)</th>
+                    <th>Location</th>
+                    <th>WhatsApp</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rentals.map((r) => (
+                    <tr key={r.id}>
+                      <td><strong>#{r.id}</strong></td>
+                      <td style={{ whiteSpace: "nowrap" }}>{new Date(r.createdAt).toLocaleDateString()}</td>
+                      <td>{r.name}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{r.mobile}</td>
+                      <td>{r.email}</td>
+                      <td>{r.equipmentType}</td>
+                      <td>{r.rentTime}</td>
+                      <td>₹{r.rate}</td>
+                      <td>{r.village}, {r.district}, {r.state}</td>
+                      <td>
+                        <a
+                          href={`https://wa.me/91${r.mobile.replace(/\D/g, "")}?text=${encodeURIComponent(
+                            `Hello ${r.name}, regarding your ${r.equipmentType} rental inquiry (#${r.id}) for ${r.rentTime} at ${r.village}, ${r.district}.`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={scss.admin__btn}
+                          style={{ background: "#25d366", color: "#0f172a" }}
+                        >
+                          <MessageCircle size={14} /> Chat
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                  {rentals.length === 0 && (
+                    <tr>
+                      <td colSpan={10} style={{ textAlign: "center", color: "#94a3b8" }}>
+                        No rental inquiries found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : tab === "followup" ? (
+          <div className={scss.admin__card}>
+            <h2 style={{ fontWeight: 700, marginBottom: "0.5rem", color: "#facc15" }}>
+              Preventive Maintenance Follow-Up (Completed Jobs)
+            </h2>
+            <p style={{ fontSize: "0.85rem", color: "#94a3b8", marginBottom: "1rem" }}>
+              Send periodic 250-hr / 500-hr service reminders to customers whose previous service is completed.
+            </p>
+            <div className={scss.admin__table_wrap}>
+              <table className={scss.admin__table}>
+                <thead>
+                  <tr>
+                    <th>Request ID</th>
+                    <th>Completed / Created</th>
+                    <th>Customer</th>
+                    <th>Mobile</th>
+                    <th>Machine</th>
+                    <th>Location</th>
+                    <th>Reminder</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {requests
+                    .filter((r) => r.status === "COMPLETED")
+                    .map((r) => {
+                      const daysAgo = Math.max(
+                        0,
+                        Math.floor((Date.now() - new Date(r.createdAt).getTime()) / (1000 * 60 * 60 * 24))
+                      );
+                      return (
+                        <tr key={r.id}>
+                          <td><strong>{r.requestNo}</strong></td>
+                          <td>{daysAgo === 0 ? "Today" : `${daysAgo} day(s) ago`}</td>
+                          <td>{r.customerName}</td>
+                          <td>{r.mobile}</td>
+                          <td>{r.brandName} {r.modelName}</td>
+                          <td>{r.village}, {r.district}</td>
+                          <td>
+                            <a
+                              href={`https://wa.me/91${r.mobile.replace(/\D/g, "")}?text=${encodeURIComponent(
+                                `Hello ${r.customerName}, it's time for your periodic preventive checkup (engine oil, hydraulic filter & greasing) for your ${r.brandName} ${r.modelName} (last service ${r.requestNo}). Reply to schedule a technician! - Mamta Engineering Works`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={scss.admin__btn}
+                              style={{ background: "#25d366", color: "#0f172a", textDecoration: "none" }}
+                            >
+                              <MessageCircle size={14} /> Send Reminder
+                            </a>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  {requests.filter((r) => r.status === "COMPLETED").length === 0 && (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: "center", color: "#94a3b8" }}>
+                        No completed requests found on this page yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         ) : tab === "catalog" ? (
@@ -962,208 +1230,256 @@ const AdminMaintenance: React.FC = () => {
         )}
       </div>
 
-      {/* Request Detail Modal */}
-      {selected && (
-        <div className={scss.admin__modal_backdrop} onClick={() => setSelected(null)}>
-          <div className={scss.admin__modal} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.75rem", marginBottom: "1rem" }}>
-              <div>
-                <div style={{ fontSize: "0.75rem", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+      {/* Request Detail Drawer (Right-side Chakra Drawer) */}
+      <Drawer
+        isOpen={Boolean(selected)}
+        placement="right"
+        size="lg"
+        onClose={() => setSelected(null)}
+      >
+        <DrawerOverlay bg="rgba(2, 6, 23, 0.78)" backdropFilter="blur(6px)" />
+        <DrawerContent
+          bgGradient="linear(to-b, #1e293b, #0f172a)"
+          color="#f8fafc"
+          borderLeft="1px solid rgba(250, 204, 21, 0.35)"
+        >
+          <DrawerCloseButton
+            color="#facc15"
+            border="1px solid rgba(148, 163, 184, 0.3)"
+            borderRadius="md"
+            top="14px"
+            right="14px"
+            _hover={{ borderColor: "#facc15", bg: "rgba(30, 41, 59, 0.9)" }}
+          />
+          {selected && (
+            <>
+              <DrawerHeader
+                borderBottomWidth="1px"
+                borderColor="rgba(148, 163, 184, 0.2)"
+                py="1rem"
+                pr="3rem"
+              >
+                <div style={{ fontSize: "0.72rem", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                   Maintenance Request Details
                 </div>
-                <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#facc15" }}>
+                <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "#facc15" }}>
                   {selected.requestNo} — {selected.customerName}
-                </h2>
-              </div>
-              <button
-                type="button"
-                className={`${scss.admin__btn} ${scss["admin__btn--secondary"]}`}
-                onClick={() => setSelected(null)}
-              >
-                Close
-              </button>
-            </div>
+                </div>
+              </DrawerHeader>
 
-            <div className={scss.admin__modal_section}>
-              <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
-                REQUEST &amp; CUSTOMER DETAILS
-              </div>
-              <div className={scss.admin__detail_grid}>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Request ID</div>
-                  <div className="detail_val">{selected.requestNo}</div>
+              <DrawerBody py="1rem" overflowY="auto">
+                <div className={scss.admin__modal_section}>
+                  <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
+                    REQUEST &amp; CUSTOMER DETAILS
+                  </div>
+                  <div className={scss.admin__detail_grid}>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Request ID</div>
+                      <div className="detail_val">{selected.requestNo}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Created Date</div>
+                      <div className="detail_val">{new Date(selected.createdAt).toLocaleString()}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Customer Name</div>
+                      <div className="detail_val">{selected.customerName}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Mobile No</div>
+                      <div className="detail_val">{selected.mobile}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Email ID</div>
+                      <div className="detail_val">{selected.email || "N/A"}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Preferred Date</div>
+                      <div className="detail_val">{selected.preferredDate || "Flexible"}</div>
+                    </div>
+                  </div>
                 </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Created Date</div>
-                  <div className="detail_val">{new Date(selected.createdAt).toLocaleString()}</div>
-                </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Customer Name</div>
-                  <div className="detail_val">{selected.customerName}</div>
-                </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Mobile No</div>
-                  <div className="detail_val">{selected.mobile}</div>
-                </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Email ID</div>
-                  <div className="detail_val">{selected.email || "N/A"}</div>
-                </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Preferred Date</div>
-                  <div className="detail_val">{selected.preferredDate || "Flexible"}</div>
-                </div>
-              </div>
-            </div>
 
-            <div className={scss.admin__modal_section}>
-              <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
-                MACHINE &amp; LOCATION
-              </div>
-              <div className={scss.admin__detail_grid}>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Machine Brand</div>
-                  <div className="detail_val">{selected.brandName}</div>
+                <div className={scss.admin__modal_section}>
+                  <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
+                    MACHINE &amp; LOCATION
+                  </div>
+                  <div className={scss.admin__detail_grid}>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Machine Brand</div>
+                      <div className="detail_val">{selected.brandName}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Model</div>
+                      <div className="detail_val">{selected.modelName}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Model Year</div>
+                      <div className="detail_val">{selected.modelYear || "N/A"}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Serial / Reg. No</div>
+                      <div className="detail_val">{selected.serialNo || "N/A"}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">State</div>
+                      <div className="detail_val">{selected.state}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">District</div>
+                      <div className="detail_val">{selected.district}</div>
+                    </div>
+                    <div className={scss.admin__detail_item}>
+                      <div className="detail_label">Village / Town</div>
+                      <div className="detail_val">{selected.village}</div>
+                    </div>
+                  </div>
                 </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Model</div>
-                  <div className="detail_val">{selected.modelName}</div>
-                </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Model Year</div>
-                  <div className="detail_val">{selected.modelYear || "N/A"}</div>
-                </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Serial / Reg. No</div>
-                  <div className="detail_val">{selected.serialNo || "N/A"}</div>
-                </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">State</div>
-                  <div className="detail_val">{selected.state}</div>
-                </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">District</div>
-                  <div className="detail_val">{selected.district}</div>
-                </div>
-                <div className={scss.admin__detail_item}>
-                  <div className="detail_label">Village / Town</div>
-                  <div className="detail_val">{selected.village}</div>
-                </div>
-              </div>
-            </div>
 
-            <div className={scss.admin__modal_section}>
-              <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
-                REQUESTED SERVICES ({selected.services.length})
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
-                {selected.services.map((s) => (
-                  <span key={s.id} className={scss.admin__service_pill}>
-                    {s.name} ({s.category})
-                  </span>
-                ))}
-              </div>
-              {selected.description && (
-                <div style={{ marginTop: "0.75rem", fontSize: "0.86rem", color: "#cbd5e1" }}>
-                  <strong>Problem Details:</strong> {selected.description}
+                <div className={scss.admin__modal_section}>
+                  <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
+                    REQUESTED SERVICES ({selected.services.length})
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                    {selected.services.map((s) => (
+                      <span key={s.id} className={scss.admin__service_pill}>
+                        {s.name} ({s.category})
+                      </span>
+                    ))}
+                  </div>
+                  {selected.description && (
+                    <div style={{ marginTop: "0.75rem", fontSize: "0.86rem", color: "#cbd5e1" }}>
+                      <strong>Problem Details:</strong> {selected.description}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {selected.images.length > 0 && (
-              <div className={scss.admin__modal_section}>
-                <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
-                  ATTACHED PHOTOS ({selected.images.length})
+                {selected.images.length > 0 && (
+                  <div className={scss.admin__modal_section}>
+                    <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
+                      ATTACHED PHOTOS ({selected.images.length})
+                    </div>
+                    <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
+                      {selected.images.map((img) => {
+                        const imgSrc = img.url.startsWith("http") ? img.url : `${apiUrl}${img.url}`;
+                        return (
+                          <a
+                            key={img.id}
+                            href={imgSrc}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={scss.admin__photo_thumb}
+                          >
+                            <Image
+                              src={imgSrc}
+                              alt={img.fileName}
+                              width={88}
+                              height={88}
+                              unoptimized
+                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className={scss.admin__modal_section}>
+                  <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
+                    ASSIGN TECHNICIAN
+                  </div>
+                  <div className={scss.admin__modal_row}>
+                    <input
+                      type="text"
+                      className={scss.admin__input}
+                      placeholder="Assign technician name..."
+                      value={techInput}
+                      onChange={(e) => setTechInput(e.target.value)}
+                    />
+                    <button type="button" className={scss.admin__btn} onClick={() => handleAssign(selected.id)}>
+                      Assign
+                    </button>
+                  </div>
                 </div>
-                <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
-                  {selected.images.map((img) => {
-                    const imgSrc = img.url.startsWith("http") ? img.url : `${apiUrl}${img.url}`;
-                    return (
-                      <a
-                        key={img.id}
-                        href={imgSrc}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={scss.admin__photo_thumb}
-                      >
-                        <Image
-                          src={imgSrc}
-                          alt={img.fileName}
-                          width={88}
-                          height={88}
-                          unoptimized
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                      </a>
-                    );
-                  })}
+
+                <div className={scss.admin__modal_section}>
+                  <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
+                    UPDATE STATUS
+                  </div>
+                  <div className={scss.admin__modal_row}>
+                    <input
+                      type="text"
+                      className={scss.admin__input}
+                      placeholder="Status change note (optional)"
+                      value={statusNote}
+                      onChange={(e) => setStatusNote(e.target.value)}
+                    />
+                    <div style={{ minWidth: 165 }}>
+                      <AdminSelect
+                        value={selected.status}
+                        options={STATUSES.map((s) => ({ value: s, label: s }))}
+                        onChange={(val) => handleStatusChange(selected.id, val, statusNote)}
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
 
-            <div className={scss.admin__modal_section}>
-              <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
-                ASSIGN TECHNICIAN
-              </div>
-              <div className={scss.admin__modal_row}>
-                <input
-                  type="text"
-                  className={scss.admin__input}
-                  placeholder="Assign technician name..."
-                  value={techInput}
-                  onChange={(e) => setTechInput(e.target.value)}
-                />
-                <button type="button" className={scss.admin__btn} onClick={() => handleAssign(selected.id)}>
-                  Assign
-                </button>
-              </div>
-            </div>
-
-            <div className={scss.admin__modal_section}>
-              <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
-                UPDATE STATUS
-              </div>
-              <div className={scss.admin__modal_row}>
-                <input
-                  type="text"
-                  className={scss.admin__input}
-                  placeholder="Status change note (optional)"
-                  value={statusNote}
-                  onChange={(e) => setStatusNote(e.target.value)}
-                />
-                <div style={{ minWidth: 165 }}>
-                  <AdminSelect
-                    value={selected.status}
-                    options={STATUSES.map((s) => ({ value: s, label: s }))}
-                    onChange={(val) => handleStatusChange(selected.id, val, statusNote)}
+                <div className={scss.admin__modal_section} style={{ marginBottom: 0 }}>
+                  <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
+                    INTERNAL ADMIN NOTES
+                  </div>
+                  <textarea
+                    className={scss.admin__input}
+                    rows={3}
+                    placeholder="Internal admin notes..."
+                    value={notesInput}
+                    onChange={(e) => setNotesInput(e.target.value)}
                   />
                 </div>
-              </div>
-            </div>
+              </DrawerBody>
 
-            <div className={scss.admin__modal_section} style={{ marginBottom: 0 }}>
-              <div style={{ fontSize: "0.78rem", color: "#94a3b8", fontWeight: 700, marginBottom: "0.5rem" }}>
-                INTERNAL ADMIN NOTES
-              </div>
-              <textarea
-                className={scss.admin__input}
-                rows={3}
-                placeholder="Internal admin notes..."
-                value={notesInput}
-                onChange={(e) => setNotesInput(e.target.value)}
-              />
-              <button
-                type="button"
-                className={scss.admin__btn}
-                style={{ marginTop: "0.6rem" }}
-                onClick={() => handleSaveNotes(selected.id)}
+              <DrawerFooter
+                borderTopWidth="1px"
+                borderColor="rgba(148, 163, 184, 0.2)"
+                justifyContent="space-between"
+                flexWrap="wrap"
+                gap="0.6rem"
               >
-                Save Notes &amp; Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+                  <a
+                    href={`https://wa.me/91${selected.mobile.replace(/\D/g, "")}?text=${encodeURIComponent(
+                      `Hello ${selected.customerName}, update on your service request ${selected.requestNo} (${selected.brandName} ${selected.modelName}):\nStatus: ${selected.status}${
+                        selected.assignedTo ? `\nAssigned Technician: ${selected.assignedTo}` : ""
+                      }\n- Mamta Engineering Works`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={scss.admin__btn}
+                    style={{ background: "#25d366", color: "#0f172a", textDecoration: "none" }}
+                  >
+                    <MessageCircle size={15} /> Send WhatsApp Update
+                  </a>
+                  <button
+                    type="button"
+                    className={`${scss.admin__btn} ${scss["admin__btn--secondary"]}`}
+                    onClick={() => handlePrintJobCard(selected)}
+                  >
+                    <Printer size={15} /> Print Job Card
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className={scss.admin__btn}
+                  onClick={() => handleSaveNotes(selected.id)}
+                >
+                  Save Notes &amp; Close
+                </button>
+              </DrawerFooter>
+            </>
+          )}
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 };

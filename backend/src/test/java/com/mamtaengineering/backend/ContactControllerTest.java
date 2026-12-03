@@ -1,5 +1,9 @@
 package com.mamtaengineering.backend;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mamtaengineering.backend.config.AdminAuthGuard;
+import com.mamtaengineering.backend.entity.User;
+import com.mamtaengineering.backend.repository.UserRepository;
 import com.mamtaengineering.backend.repository.RentalRequestRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -25,6 +30,12 @@ class ContactControllerTest {
 
     @Autowired
     private RentalRequestRepository repository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Test
     void submitRentRequestSavesToDatabaseAndReturnsSuccess() throws Exception {
@@ -52,7 +63,30 @@ class ContactControllerTest {
         assertThat(repository.findAll()).hasSize(1);
         assertThat(repository.findAll().get(0).getEquipmentType()).isEqualTo("JCB");
 
+        // Listing rent requests requires admin authentication
         mockMvc.perform(get("/api/contact/rent-requests"))
+                .andExpect(status().isUnauthorized());
+
+        if (userRepository.findByUsernameIgnoreCase("admin").isEmpty()) {
+            User admin = new User();
+            admin.setUsername("admin");
+            admin.setFullName("Test Admin");
+            admin.setPasswordHash(AdminAuthGuard.sha256Hex("testpass123"));
+            admin.setRole("ADMIN");
+            admin.setActive(true);
+            userRepository.save(admin);
+        }
+
+        MvcResult loginRes = mockMvc.perform(post("/api/admin/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"testpass123\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String adminToken = objectMapper.readTree(loginRes.getResponse().getContentAsString())
+                .get("token").asText();
+
+        mockMvc.perform(get("/api/admin/rent-requests")
+                        .header("X-Admin-Token", adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Ramesh Patel"));
     }
