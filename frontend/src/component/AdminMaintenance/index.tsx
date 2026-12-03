@@ -1076,24 +1076,27 @@ const AdminMaintenance: React.FC = () => {
                   ATTACHED PHOTOS ({selected.images.length})
                 </div>
                 <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
-                  {selected.images.map((img) => (
-                    <a
-                      key={img.id}
-                      href={`${apiUrl}${img.url}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={scss.admin__photo_thumb}
-                    >
-                      <Image
-                        src={`${apiUrl}${img.url}`}
-                        alt={img.fileName}
-                        width={88}
-                        height={88}
-                        unoptimized
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                    </a>
-                  ))}
+                  {selected.images.map((img) => {
+                    const imgSrc = img.url.startsWith("http") ? img.url : `${apiUrl}${img.url}`;
+                    return (
+                      <a
+                        key={img.id}
+                        href={imgSrc}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={scss.admin__photo_thumb}
+                      >
+                        <Image
+                          src={imgSrc}
+                          alt={img.fileName}
+                          width={88}
+                          height={88}
+                          unoptimized
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                      </a>
+                    );
+                  })}
                 </div>
               </div>
             )}

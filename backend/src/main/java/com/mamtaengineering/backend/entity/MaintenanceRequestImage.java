@@ -24,7 +24,13 @@ public class MaintenanceRequestImage {
     @Column(name = "file_size", nullable = false)
     private long fileSize;
 
-    @Column(name = "image_data", nullable = false)
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
+    @Column(name = "public_id", length = 255)
+    private String publicId;
+
+    @Column(name = "image_data")
     private byte[] imageData;
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -44,6 +50,12 @@ public class MaintenanceRequestImage {
 
     public long getFileSize() { return fileSize; }
     public void setFileSize(long fileSize) { this.fileSize = fileSize; }
+
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+    public String getPublicId() { return publicId; }
+    public void setPublicId(String publicId) { this.publicId = publicId; }
 
     public byte[] getImageData() { return imageData; }
     public void setImageData(byte[] imageData) { this.imageData = imageData; }

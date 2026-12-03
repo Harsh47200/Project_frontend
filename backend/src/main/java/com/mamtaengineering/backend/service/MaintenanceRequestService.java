@@ -40,6 +40,7 @@ public class MaintenanceRequestService {
     private final MachineModelRepository modelRepository;
     private final ServiceTypeRepository serviceTypeRepository;
     private final ResendEmailService emailService;
+    private final CloudinaryService cloudinaryService;
 
     public MaintenanceRequestService(
             MaintenanceRequestRepository requestRepository,
@@ -47,7 +48,8 @@ public class MaintenanceRequestService {
             BrandRepository brandRepository,
             MachineModelRepository modelRepository,
             ServiceTypeRepository serviceTypeRepository,
-            ResendEmailService emailService
+            ResendEmailService emailService,
+            CloudinaryService cloudinaryService
     ) {
         this.requestRepository = requestRepository;
         this.imageRepository = imageRepository;
@@ -55,6 +57,7 @@ public class MaintenanceRequestService {
         this.modelRepository = modelRepository;
         this.serviceTypeRepository = serviceTypeRepository;
         this.emailService = emailService;
+        this.cloudinaryService = cloudinaryService;
     }
 
     @Transactional
@@ -122,7 +125,15 @@ public class MaintenanceRequestService {
                 img.setFileName(sanitizeFileName(file.getOriginalFilename()));
                 img.setContentType(file.getContentType() != null ? file.getContentType() : "image/jpeg");
                 img.setFileSize(file.getSize());
-                img.setImageData(file.getBytes());
+
+                CloudinaryService.UploadResult uploaded = cloudinaryService.uploadImage(file);
+                if (uploaded != null) {
+                    img.setImageUrl(uploaded.secureUrl());
+                    img.setPublicId(uploaded.publicId());
+                    img.setImageData(new byte[0]);
+                } else {
+                    img.setImageData(file.getBytes());
+                }
                 entity.getImages().add(img);
             } catch (IOException ex) {
                 throw new IllegalArgumentException("Failed to read uploaded image: " + file.getOriginalFilename());

@@ -70,7 +70,9 @@ public class MaintenanceResponseDto {
                         img.getFileName(),
                         img.getContentType(),
                         img.getFileSize(),
-                        "/api/maintenance-requests/" + entity.getId() + "/images/" + img.getId()
+                        (img.getImageUrl() != null && !img.getImageUrl().isBlank())
+                                ? img.getImageUrl()
+                                : "/api/maintenance-requests/" + entity.getId() + "/images/" + img.getId()
                 ))
                 .toList();
         dto.history = entity.getStatusHistory().stream()
